@@ -1,3 +1,5 @@
+import { BlocksSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,7 +15,7 @@ export const metadata: Metadata = { title: "Focus" };
 export default function FocusPage() {
   return (
     <div>
-      <Link href="/" className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
+      <Link href="/" transitionTypes={BACK} className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
         <ChevronLeftIcon className="size-5" />
         Today
       </Link>
@@ -22,7 +24,7 @@ export default function FocusPage() {
         Choose what your new cards come from. Picking a few modules mixes them day by day; cards you&apos;ve already
         started keep coming back whatever you pick.
       </p>
-      <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-2xl bg-group" />}>
+      <Suspense fallback={<BlocksSkeleton className="mt-6" />}>
         <Focus />
       </Suspense>
     </div>

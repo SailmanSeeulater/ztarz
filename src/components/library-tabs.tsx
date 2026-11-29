@@ -1,3 +1,4 @@
+import { TAB } from "@/components/page-transition";
 import Link from "next/link";
 
 const TABS = [
@@ -14,6 +15,7 @@ export function LibraryTabs({ active }: { active: (typeof TABS)[number]["id"] })
         <Link
           key={t.id}
           href={t.href}
+          transitionTypes={TAB}
           aria-current={t.id === active ? "page" : undefined}
           className={`rounded-[0.5rem] py-1 text-center transition-colors duration-200 ${
             t.id === active ? "bg-group-2 text-label shadow-sm" : "text-label-2 hover:text-label"

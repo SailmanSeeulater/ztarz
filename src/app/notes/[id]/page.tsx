@@ -1,3 +1,5 @@
+import { BlocksSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,11 +15,11 @@ export const metadata: Metadata = { title: "Note" };
 export default function NotePage({ params }: PageProps<"/notes/[id]">) {
   return (
     <div>
-      <Link href="/notes" className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
+      <Link href="/notes" transitionTypes={BACK} className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
         <ChevronLeftIcon className="size-5" />
         Notes
       </Link>
-      <Suspense fallback={<div className="mt-4 h-96 animate-pulse rounded-2xl bg-group" />}>
+      <Suspense fallback={<BlocksSkeleton className="mt-4" />}>
         <Note params={params} />
       </Suspense>
     </div>

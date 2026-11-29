@@ -1,3 +1,4 @@
+import { PassSkeleton } from "@/components/skeletons";
 import { randomInt } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Exam" };
 
 export default function ExamRunPage({ searchParams }: PageProps<"/exams/run">) {
   return (
-    <Suspense fallback={<div className="pass mt-11 h-96 animate-pulse opacity-60" />}>
+    <Suspense fallback={<PassSkeleton className="mt-11" />}>
       <Run searchParams={searchParams} />
     </Suspense>
   );

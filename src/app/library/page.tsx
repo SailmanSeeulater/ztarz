@@ -1,3 +1,4 @@
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { allGlossary, allSolutions, cardsByModule, publicCards } from "@/lib/content";
@@ -98,6 +99,7 @@ function ModuleSection({ id, cards }: { id: ModuleId; cards: Card[] }) {
         <li>
           <Link
             href={`/drill?m=${id}`}
+            transitionTypes={FORWARD}
             prefetch={false}
             className="flex items-center gap-3 border-b border-sep py-2.5 pr-3 pl-[4.25rem] text-[0.9375rem] font-medium text-tint transition-colors hover:bg-group-2"
           >
@@ -109,6 +111,7 @@ function ModuleSection({ id, cards }: { id: ModuleId; cards: Card[] }) {
           <li key={card.id} className="group/row">
             <Link
               href={`/cards/${card.id}`}
+              transitionTypes={FORWARD}
               className="flex items-center gap-3 pl-[4.25rem] transition-colors hover:bg-group-2 active:bg-group-2"
             >
               <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-sep py-3 pr-3 group-last/row:border-b-0">

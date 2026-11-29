@@ -1,3 +1,5 @@
+import { PassSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +25,7 @@ const FOLDED = new Set(["solution"]);
 export default function SolutionPage({ params }: PageProps<"/library/solutions/[id]">) {
   return (
     // Every solution is prerendered; the boundary keeps unknown ids from blocking navigation.
-    <Suspense fallback={<div className="pass mt-11 h-96 animate-pulse opacity-60" />}>
+    <Suspense fallback={<PassSkeleton className="mt-11" choices={2} />}>
       <SolutionBody params={params} />
     </Suspense>
   );
@@ -42,6 +44,7 @@ async function SolutionBody({ params }: { params: PageProps<"/library/solutions/
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/library/solutions"
+          transitionTypes={BACK}
           className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80"
         >
           <ChevronLeftIcon className="size-5" />

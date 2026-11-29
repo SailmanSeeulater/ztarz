@@ -1,3 +1,4 @@
+import { PassSkeleton } from "@/components/skeletons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,7 +19,7 @@ export default function WeekPage() {
     <div>
       <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Progress</h1>
       <ProgressTabs active="week" />
-      <Suspense fallback={<div className="pass mt-6 h-64 animate-pulse opacity-60" />}>
+      <Suspense fallback={<PassSkeleton className="mt-6" choices={2} />}>
         <Report />
       </Suspense>
     </div>

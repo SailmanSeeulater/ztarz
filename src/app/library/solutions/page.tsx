@@ -1,3 +1,4 @@
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRightIcon } from "@/components/icons";
@@ -25,6 +26,7 @@ export default function Solutions() {
             <li key={s.id} className="group/row">
               <Link
                 href={`/library/solutions/${s.id}`}
+                transitionTypes={FORWARD}
                 className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2 active:bg-group-2"
               >
                 <span className="w-7 shrink-0 text-right text-[0.8125rem] font-semibold text-label-2 tabular-nums">

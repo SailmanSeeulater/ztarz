@@ -1,3 +1,5 @@
+import { PassSkeleton } from "@/components/skeletons";
+import { BACK, FORWARD, PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +26,7 @@ export default function CardPage({ params }: PageProps<"/cards/[...slug]">) {
   return (
     <article>
       {/* Every card is prerendered; the boundary keeps unknown slugs from blocking navigation. */}
-      <Suspense fallback={<div className="pass mt-11 h-72 animate-pulse opacity-60" />}>
+      <Suspense fallback={<PassSkeleton className="mt-11" choices={3} />}>
         <CardBody params={params} />
       </Suspense>
     </article>
@@ -38,7 +40,8 @@ async function CardBody({ params }: { params: PageProps<"/cards/[...slug]">["par
   const notes = card.source.startsWith("notes:");
   const nav = moduleNeighbours(card.id)!;
   return (
-    <>
+    // Keyed by card, so moving to a neighbour is an exit and an enter even though the route stays.
+    <PageTransition key={card.id}>
       <SectionNav card={card} nav={nav} />
       <CardPass
       className="mt-4"
@@ -77,7 +80,7 @@ async function CardBody({ params }: { params: PageProps<"/cards/[...slug]">["par
     </CardPass>
       {/* Bottom pager: after reading the answer, the next card is right there. */}
       <Pager nav={nav} className="mt-4" />
-    </>
+    </PageTransition>
   );
 }
 
@@ -92,6 +95,7 @@ function SectionNav({ card, nav }: { card: CardT; nav: Nav }) {
       <div className="flex items-center justify-between gap-3">
         <Link
           href={`/library#m-${card.module}`}
+          transitionTypes={BACK}
           className="-ml-1.5 inline-flex min-w-0 items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80"
         >
           <ChevronLeftIcon className="size-5 shrink-0" />
@@ -114,6 +118,7 @@ function SectionNav({ card, nav }: { card: CardT; nav: Nav }) {
             <li key={c.id}>
               <Link
                 href={`/cards/${c.id}`}
+                transitionTypes={i < nav.index ? BACK : FORWARD}
                 aria-current={c.id === card.id ? "page" : undefined}
                 className="flex gap-3 px-4 py-2 text-[0.9375rem] transition-colors hover:bg-group-2 aria-[current=page]:font-semibold aria-[current=page]:text-tint"
               >
@@ -140,6 +145,7 @@ function Pager({ nav, compact = false, className = "" }: { nav: Nav; compact?: b
     return (
       <Link
         href={`/cards/${c.id}`}
+        transitionTypes={dir === "prev" ? BACK : FORWARD}
         aria-label={compact ? `${label} card: ${c.title}` : undefined}
         title={compact ? `${label}: ${c.title} (${dir === "prev" ? "←" : "→"})` : undefined}
         className={`${base} text-tint transition-colors hover:bg-group-2`}

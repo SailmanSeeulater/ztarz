@@ -1,3 +1,5 @@
+import { ListSkeleton } from "@/components/skeletons";
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,7 +22,7 @@ export default function ExamsPage() {
         A timed paper of multiple-choice and bug-hunt questions: {SECONDS_PER_QUESTION} seconds a question, no feedback
         until you hand it in, {Math.round(PASS_MARK * 100)}% to pass. Exams don&apos;t change your card schedule.
       </p>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-group" />}>
+      <Suspense fallback={<ListSkeleton className="mt-6" />}>
         <Exams />
       </Suspense>
     </div>
@@ -86,7 +88,7 @@ async function Exams() {
             const pct = Math.round((h.correct / h.total) * 100);
             return (
               <li key={h.id} className="group/row">
-                <Link href={`/exams/${h.id}`} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
+                <Link href={`/exams/${h.id}`} transitionTypes={FORWARD} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
                   <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-sep py-3 pr-3 group-last/row:border-b-0">
                     <span className={`w-12 shrink-0 text-[1.0625rem] font-semibold tabular-nums ${pct >= PASS_MARK * 100 ? "text-good" : "text-bad"}`}>
                       {pct}%

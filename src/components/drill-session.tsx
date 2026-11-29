@@ -4,10 +4,14 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Card } from "@/lib/content/schema";
-import { playDeal, playRight, playWrong } from "@/lib/sound";
+import { haptic } from "@/lib/haptics";
+import { playDeal } from "@/lib/sound";
 import { useTRPC } from "@/trpc/client";
 import { CardView } from "./card-view";
+import { CountUp, Ring } from "./motion";
 import { CardPass, Field } from "./pass";
+import { Swipe, type SwipeAction } from "./swipe";
+import { UpcomingStack } from "./upcoming-stack";
 import { TYPE_LABEL } from "./type-label";
 
 type Result = { card: Card; knew: boolean };
@@ -38,6 +42,7 @@ export function DrillSession({
 
   const next = (knew: boolean) => {
     playDeal();
+    haptic(results.length + 1 === cards.length ? "done" : "tap");
     const all = [...results, { card, knew }];
     if (all.length === cards.length) logFinished({ module, total: all.length, knew: all.filter((r) => r.knew).length });
     setResults(all);
@@ -59,15 +64,26 @@ export function DrillSession({
   if (!card) {
     const knew = results.filter((r) => r.knew).length;
     const missed = results.filter((r) => !r.knew);
+    const score = results.length ? Math.round((knew / results.length) * 100) : 0;
     return (
       <section className="pass pass-enter px-5 pt-5 pb-6">
         <h2 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.015em]">Drill complete</h2>
-        <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
-          <Field label="Knew">
-            {knew} of {results.length}
-          </Field>
-          <Field label="Score">{results.length ? Math.round((knew / results.length) * 100) : 0}%</Field>
-        </dl>
+        <div className="mt-5 flex items-center gap-6">
+          <Ring value={results.length ? knew / results.length : 0} label={`Score: ${score}%`} size={104}>
+            <span>
+              <span className="block text-[1.5rem] leading-none font-semibold">
+                <CountUp value={score} suffix="%" duration={1100} />
+              </span>
+              <span className="field-label mt-1 block">score</span>
+            </span>
+          </Ring>
+          <dl className="flex flex-wrap gap-x-7 gap-y-3">
+            <Field label="Knew">
+              {knew} of {results.length}
+            </Field>
+            <Field label="To revisit">{missed.length}</Field>
+          </dl>
+        </div>
         {missed.length > 0 && (
           <div className="mt-5 border-t border-[var(--well-strong)] pt-4">
             <h3 className="field-label">Worth another look</h3>
@@ -99,8 +115,16 @@ export function DrillSession({
     );
   }
 
+  // On a phone: throw the card right if you knew it, left if you didn't.
+  const go: SwipeAction | undefined =
+    typeof answer === "boolean" ? { label: pos + 1 === cards.length ? "Finish" : "Next", run: () => next(answer) } : undefined;
+  const swipeLeft: SwipeAction | undefined =
+    answer === null ? { label: "Didn't know it", tone: "bad", run: () => next(false) } : go;
+  const swipeRight: SwipeAction | undefined = answer === null ? { label: "Knew it", tone: "good", run: () => next(true) } : go;
+
   return (
     <div>
+      <Swipe resetKey={pos} left={swipeLeft} right={swipeRight}>
       <CardPass
         key={pos}
         className="pass-enter"
@@ -119,12 +143,11 @@ export function DrillSession({
         <CardView
           card={card}
           seed={seed + pos}
-          onAnswered={(correct) => {
-            if (correct !== null) (correct ? playRight : playWrong)();
-            setAnswer(correct);
-          }}
+          onAnswered={setAnswer}
         />
       </CardPass>
+      </Swipe>
+      <UpcomingStack modules={cards.slice(pos + 1).map((c) => c.module)} />
 
       {answer !== undefined && (
         <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-sep/70 bg-bg/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">

@@ -1,3 +1,5 @@
+import { PassSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
 import { randomInt } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,7 +21,7 @@ const DRILL_SIZE = 10;
 export default function DrillPage({ searchParams }: PageProps<"/drill">) {
   return (
     <div>
-      <Suspense fallback={<div className="pass mt-11 h-80 animate-pulse opacity-60" />}>
+      <Suspense fallback={<PassSkeleton className="mt-11" />}>
         <Drill searchParams={searchParams} />
       </Suspense>
     </div>
@@ -42,7 +44,7 @@ async function Drill({ searchParams }: { searchParams: PageProps<"/drill">["sear
   const back = moduleId ? { href: `/library#m-${moduleId}`, label: moduleParts(moduleId).name } : { href: "/week", label: "This week" };
   return (
     <>
-      <Link href={back.href} className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
+      <Link href={back.href} transitionTypes={BACK} className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
         <ChevronLeftIcon className="size-5" />
         {back.label}
       </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { TAB } from "@/components/page-transition";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -34,6 +35,7 @@ export function TopNavView({ pathname }: { pathname: string | null }) {
           <Link
             key={t.href}
             href={t.href}
+            transitionTypes={TAB}
             aria-current={active ? "page" : undefined}
             className={`rounded-[0.5rem] py-1 text-center sm:px-3 transition-colors duration-200 ${
               active ? "bg-group-2 text-label shadow-sm" : "text-label-2 hover:text-label"

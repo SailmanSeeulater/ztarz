@@ -1,3 +1,4 @@
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -49,7 +50,7 @@ function LabStack({ status }: { status: Record<string, Status> }) {
 /** One lab as a pass: a two-line strip that shows in the stack, the lab's tools tucked underneath. */
 function LabPass({ lab, status }: { lab: Lab; status: Status }) {
   return (
-    <Link href={`/labs/${lab.id}`} className="pass relative isolate block" data-hue={hueFor(lab.module)}>
+    <Link href={`/labs/${lab.id}`} transitionTypes={FORWARD} className="pass relative isolate block" data-hue={hueFor(lab.module)}>
       <PassEmboss id={lab.module} logo={lab.stack[0]} className="-top-2 right-16 -z-10 size-[4.5rem]" />
       <div className="flex h-[4.5rem] items-center gap-3 px-4">
         <ModuleBadge id={lab.module} />

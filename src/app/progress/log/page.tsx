@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/skeletons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,7 +19,7 @@ export default function LogPage() {
         Everything you&apos;ve done here, newest first: study sittings, drills, exams, labs, notes, focus changes and
         sign-ins.
       </p>
-      <Suspense fallback={<div className="mt-6 h-72 animate-pulse rounded-2xl bg-group" />}>
+      <Suspense fallback={<ListSkeleton rows={6} className="mt-6" />}>
         <Log />
       </Suspense>
     </div>
