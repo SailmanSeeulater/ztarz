@@ -1,6 +1,11 @@
+import { FactOfTheDay } from "@/components/fact-of-the-day";
+import { ResumeChip } from "@/components/resume";
+import { PassSkeleton } from "@/components/skeletons";
+import { FORWARD, TAB } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Greeting } from "@/components/greeting";
 import { ChevronRightIcon } from "@/components/icons";
 import { moduleParts } from "@/components/pass";
 import { StreakBadge } from "@/components/streak-badge";
@@ -14,9 +19,10 @@ export const metadata: Metadata = { title: "Today" };
 export default function TodayPage() {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-4">
+      <Greeting />
+      <div className="mt-1 flex items-baseline justify-between gap-4">
         <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Today</h1>
-        <Link href="/progress" className="inline-flex items-center text-[0.9375rem] text-tint hover:opacity-80">
+        <Link href="/progress" transitionTypes={TAB} className="inline-flex items-center text-[0.9375rem] text-tint hover:opacity-80">
           Progress
           <ChevronRightIcon className="size-4" />
         </Link>
@@ -31,8 +37,12 @@ export default function TodayPage() {
 function TodaySkeleton() {
   return (
     <>
-      <div className="mt-1 h-5 w-56 animate-pulse rounded bg-group" />
-      <div className="pass mt-6 h-80 animate-pulse opacity-60" />
+      <div aria-hidden className="skel mt-1 h-5 w-56" />
+      <div aria-hidden className="mt-3 flex gap-2">
+        <span className="skel h-7 w-32 rounded-full" />
+        <span className="skel h-7 w-36 rounded-full" />
+      </div>
+      <PassSkeleton className="mt-6" />
     </>
   );
 }
@@ -54,6 +64,7 @@ async function Today() {
         <StreakBadge streak={streak} />
         <Link
           href="/focus"
+          transitionTypes={FORWARD}
           className="inline-flex max-w-full items-center gap-1 rounded-full bg-group px-3 py-1 text-[0.8125rem] font-medium text-tint hover:bg-group-2"
         >
           <span className="truncate">
@@ -66,12 +77,14 @@ async function Today() {
           </span>
           <ChevronRightIcon className="size-3.5 shrink-0" />
         </Link>
+        <ResumeChip />
       </div>
       <div className="mt-6">
         <TRPCReactProvider>
           <TodaySession items={items} seed={seed} />
         </TRPCReactProvider>
       </div>
+      <FactOfTheDay />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { addTransitionType, startTransition, useMemo, useState } from "react";
 import type { Card, RenderedChoice } from "@/lib/content/schema";
+import { haptic } from "@/lib/haptics";
 import { playFlip, playRight, playWrong } from "@/lib/sound";
 import { CheckIcon, CrossIcon } from "./icons";
 
@@ -22,6 +23,8 @@ function shuffle<T>(items: T[], seed: number): T[] {
   }
   return out;
 }
+
+const CONFIDENCE = ["Guess", "Unsure", "Sure"] as const;
 
 // Card HTML is rendered at build time from Markdown in this repo, so it's trusted.
 function Md({ html, className = "" }: { html: string; className?: string }) {
@@ -50,10 +53,15 @@ export function CardView({
   card,
   onAnswered,
   seed,
+  confidence,
+  onConfidence,
 }: {
   card: Card;
   onAnswered?: (correct: boolean | null) => void;
   seed?: number;
+  /** With onConfidence: ask "how sure?" before an auto-graded answer (optional to answer). */
+  confidence?: number;
+  onConfidence?: (c: number | undefined) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -69,6 +77,7 @@ export function CardView({
   // The answer is on the back of the pass, so revealing it turns the pass over.
   const reveal = () => {
     playFlip();
+    haptic("tap");
     startTransition(() => {
       addTransitionType("flip");
       setRevealed(true);
@@ -91,6 +100,28 @@ export function CardView({
         </div>
       )}
 
+      {choices && onConfidence && (
+        <div className={`flex items-center gap-2 text-[0.8125rem] ${picked !== null ? "opacity-60" : ""}`}>
+          <span className="field-label">How sure?</span>
+          <div role="group" aria-label="How sure are you?" className="flex gap-1">
+            {CONFIDENCE.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                disabled={picked !== null}
+                aria-pressed={confidence === i}
+                onClick={() => onConfidence(confidence === i ? undefined : i)}
+                className={`rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                  confidence === i ? "bg-[var(--ink)] text-[var(--pass)]" : "bg-[var(--well)] hover:bg-[var(--well-strong)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {choices && (
         <ol className="space-y-2">
           {choices.map((c, i) => {
@@ -104,14 +135,15 @@ export function CardView({
                   onClick={() => {
                     if (c.correct) playRight();
                     else playWrong();
+                    haptic(c.correct ? "right" : "wrong");
                     setPicked(i);
                     onAnswered?.(c.correct);
                   }}
                   className={`flex w-full items-start gap-3 rounded-xl px-3.5 py-3 text-left transition-[background-color,color,opacity] duration-200 ${
                     state === "right"
-                      ? "bg-[var(--ink)] text-[var(--pass)]"
+                      ? "fx-pulse bg-[var(--ink)] text-[var(--pass)]"
                       : state === "wrong"
-                        ? "bg-[var(--well-strong)]"
+                        ? "fx-shake bg-[var(--well-strong)]"
                         : state === "other"
                           ? "bg-[var(--well)] opacity-70"
                           : "bg-[var(--well)] hover:bg-[var(--well-strong)] active:scale-[0.99]"
@@ -170,7 +202,7 @@ export function CardView({
       {done && (
         <div className="space-y-4">
           {picked !== null && (
-            <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
+            <p className="fx-rise flex items-center gap-2 text-[0.9375rem] font-semibold">
               {choices![picked].correct ? <CheckIcon className="size-5" /> : <CrossIcon className="size-5" />}
               <span>{choices![picked].correct ? "Correct." : "Not quite."}</span>
             </p>

@@ -1,13 +1,16 @@
+import { EmptyState } from "@/components/empty-art";
+import { ListSkeleton } from "@/components/skeletons";
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRightIcon } from "@/components/icons";
 import { moduleParts } from "@/components/pass";
-import { allCards } from "@/lib/content";
 import { MODULE_GROUPS, type ModuleId } from "@/lib/content/schema";
 import { EXAM_SIZES, PASS_MARK, SECONDS_PER_QUESTION, examPool } from "@/lib/exam";
 import { appTimeZone } from "@/lib/srs/day";
 import { getCurrentUser } from "@/lib/session";
+import { cardsFor } from "@/server/owner";
 import { getCaller } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Exams" };
@@ -20,7 +23,7 @@ export default function ExamsPage() {
         A timed paper of multiple-choice and bug-hunt questions: {SECONDS_PER_QUESTION} seconds a question, no feedback
         until you hand it in, {Math.round(PASS_MARK * 100)}% to pass. Exams don&apos;t change your card schedule.
       </p>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-group" />}>
+      <Suspense fallback={<ListSkeleton className="mt-6" />}>
         <Exams />
       </Suspense>
     </div>
@@ -28,10 +31,10 @@ export default function ExamsPage() {
 }
 
 async function Exams() {
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const caller = await getCaller();
-  const [history, prefs] = await Promise.all([caller.exam.history(), caller.prefs.get()]);
-  const count = (modules: Set<ModuleId> | null) => examPool(allCards(), modules).length;
+  const [history, prefs, cards] = await Promise.all([caller.exam.history(), caller.prefs.get(), cardsFor(user.id)]);
+  const count = (modules: Set<ModuleId> | null) => examPool(cards, modules).length;
   const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: appTimeZone() });
   const field = "w-full rounded-xl bg-group-2 px-3 py-2.5 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-tint";
 
@@ -79,14 +82,16 @@ async function Exams() {
 
       <h2 className="mt-9 px-1 text-[1.25rem] font-bold tracking-[-0.01em]">Past exams</h2>
       {history.length === 0 ? (
-        <p className="mt-3 rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">None yet. Your results will be kept here.</p>
+        <EmptyState art="stopwatch" title="No exams yet" className="mt-3">
+          Your results will be kept here.
+        </EmptyState>
       ) : (
         <ul className="mt-3 overflow-hidden rounded-2xl bg-group">
           {history.map((h) => {
             const pct = Math.round((h.correct / h.total) * 100);
             return (
               <li key={h.id} className="group/row">
-                <Link href={`/exams/${h.id}`} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
+                <Link href={`/exams/${h.id}`} transitionTypes={FORWARD} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
                   <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-sep py-3 pr-3 group-last/row:border-b-0">
                     <span className={`w-12 shrink-0 text-[1.0625rem] font-semibold tabular-nums ${pct >= PASS_MARK * 100 ? "text-good" : "text-bad"}`}>
                       {pct}%

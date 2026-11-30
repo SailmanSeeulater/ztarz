@@ -15,7 +15,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ztarz}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-ztarz}
-    # Sized for a shared 1 GB VM: one user, and the app's pool needs far fewer than 100 connections.
+    # Sized for a shared 1 GB VM: a handful of users, and the app's pool needs far fewer than 100 connections.
     command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20"]
     mem_limit: 128m
     volumes:

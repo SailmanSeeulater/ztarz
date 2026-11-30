@@ -1,3 +1,6 @@
+import { EmptyState } from "@/components/empty-art";
+import { ListSkeleton } from "@/components/skeletons";
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,7 +21,7 @@ export default function NotesPage() {
         fallback={
           <>
             <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Notes</h1>
-            <div className="mt-6 h-40 animate-pulse rounded-2xl bg-group" />
+            <ListSkeleton rows={3} className="mt-6" />
           </>
         }
       >
@@ -51,14 +54,14 @@ async function Notes() {
         </p>
       )}
       {notes.length === 0 ? (
-        <p className="mt-6 rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">
-          No notes yet. Keep the things you keep looking up: commands, gotchas, your own explanations.
-        </p>
+        <EmptyState art="notebook" title="No notes yet" className="mt-6">
+          Keep the things you keep looking up: commands, gotchas, your own explanations.
+        </EmptyState>
       ) : (
         <ul className="mt-6 overflow-hidden rounded-2xl bg-group">
           {notes.map((n) => (
             <li key={n.id} className="group/row">
-              <Link href={`/notes/${n.id}`} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
+              <Link href={`/notes/${n.id}`} transitionTypes={FORWARD} className="flex items-center gap-3 pl-4 transition-colors hover:bg-group-2">
                 <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-sep py-3 pr-3 group-last/row:border-b-0">
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[0.9375rem] font-medium ${n.title ? "" : "text-label-2"}`}>

@@ -1,13 +1,17 @@
+import { PassSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
+import { CountUp } from "@/components/motion";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckIcon, ChevronLeftIcon, CrossIcon } from "@/components/icons";
 import { Field, moduleParts } from "@/components/pass";
-import { getCard, isPrivate } from "@/lib/content";
+import { isPrivate } from "@/lib/content";
 import { PASS_MARK, gradeExam } from "@/lib/exam";
 import { appTimeZone } from "@/lib/srs/day";
 import { getCurrentUser } from "@/lib/session";
+import { cardLookup } from "@/server/owner";
 import { getCaller } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Exam result" };
@@ -15,11 +19,11 @@ export const metadata: Metadata = { title: "Exam result" };
 export default function ExamResultPage({ params }: PageProps<"/exams/[id]">) {
   return (
     <div>
-      <Link href="/exams" className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
+      <Link href="/exams" transitionTypes={BACK} className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80">
         <ChevronLeftIcon className="size-5" />
         Exams
       </Link>
-      <Suspense fallback={<div className="pass mt-4 h-64 animate-pulse opacity-60" />}>
+      <Suspense fallback={<PassSkeleton className="mt-4" choices={2} />}>
         <Result params={params} />
       </Suspense>
     </div>
@@ -30,22 +34,24 @@ const mins = (ms: number) => `${Math.floor(ms / 60_000)}m ${String(Math.round((m
 
 async function Result({ params }: { params: PageProps<"/exams/[id]">["params"] }) {
   const { id } = await params;
-  await getCurrentUser();
+  const user = await getCurrentUser();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const attempt = await (await getCaller()).exam.get({ id });
   if (!attempt) notFound();
 
   // Shown as it was marked on the day; the breakdown is rebuilt from the cards as they are now.
-  const g = gradeExam(getCard, attempt.answers);
+  const g = gradeExam(await cardLookup(user.id), attempt.answers);
   const pct = Math.round((attempt.correct / attempt.total) * 100);
   const passed = attempt.correct / attempt.total >= PASS_MARK;
   const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: appTimeZone() }).format(attempt.createdAt);
 
   return (
     <>
-      <section className="pass mt-4 px-5 pt-4 pb-5" data-hue={passed ? "2" : "1"}>
+      <section className="pass fx-rise mt-4 px-5 pt-4 pb-5" data-hue={passed ? "2" : "1"}>
         <p className="text-[0.9375rem] font-semibold">Exam · {attempt.scopeLabel}</p>
-        <h1 className="mt-6 text-[2.75rem] leading-none font-semibold tracking-[-0.02em] tabular-nums">{pct}%</h1>
+        <h1 className="mt-6 text-[2.75rem] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+          <CountUp value={pct} suffix="%" duration={1100} />
+        </h1>
         <p className="mt-1.5 text-[1.0625rem] font-semibold">{passed ? "Passed" : `Not yet: ${Math.round(PASS_MARK * 100)}% passes`}</p>
         <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
           <Field label="Right">
@@ -58,11 +64,14 @@ async function Result({ params }: { params: PageProps<"/exams/[id]">["params"] }
         </dl>
         {g.perModule.length > 1 && (
           <ul className="mt-5 space-y-2.5 border-t border-[var(--well-strong)] pt-4">
-            {g.perModule.map((m) => (
+            {g.perModule.map((m, i) => (
               <li key={m.module} className="flex items-center gap-3 text-[0.875rem]">
                 <span className="w-40 shrink-0 truncate">{moduleParts(m.module).name}</span>
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--well-strong)]">
-                  <span className="block h-full rounded-full bg-[var(--ink)]" style={{ width: `${(m.correct / m.total) * 100}%` }} />
+                  <span
+                    className="grow-x block h-full rounded-full bg-[var(--ink)]"
+                    style={{ width: `${(m.correct / m.total) * 100}%`, "--i": i } as React.CSSProperties}
+                  />
                 </span>
                 <span className="w-10 shrink-0 text-right tabular-nums">
                   {m.correct}/{m.total}

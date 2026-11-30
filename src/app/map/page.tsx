@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProgressTabs } from "@/components/progress-tabs";
+import { SkyMap } from "@/components/sky-map";
+import { nextRank, rankFor } from "@/lib/rank";
 import { PassEmboss } from "@/components/module-art";
 import { Field, ModuleBadge, hueFor, moduleParts } from "@/components/pass";
 import { BRANCH_PREREQS, MODULE_GROUPS, type ModuleId } from "@/lib/content/schema";
@@ -26,7 +28,8 @@ export default function MapPage() {
       <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Progress</h1>
       <ProgressTabs active="map" />
       <p className="mt-4 max-w-[60ch] text-[0.9375rem] text-label-2">
-        Foundations feed the role branches. A card is mature once it&apos;s scheduled 21+ days out. Tap a pass for
+        Every card is a star and every module a constellation: stars light up as cards mature (scheduled 21+ days
+        out). Modules rank up from Bronze to North star. Below, foundations feed the role branches; tap a pass for
         details.
       </p>
       <Suspense fallback={<CurriculumMap progress={{}} loading />}>
@@ -39,7 +42,12 @@ export default function MapPage() {
 async function MapWithProgress() {
   await getCurrentUser();
   const progress = await (await getCaller()).session.progress();
-  return <CurriculumMap progress={progress} />;
+  return (
+    <>
+      <SkyMap progress={progress} />
+      <CurriculumMap progress={progress} />
+    </>
+  );
 }
 
 function CurriculumMap({ progress, loading = false }: { progress: Record<string, ModuleProgress>; loading?: boolean }) {
@@ -98,6 +106,8 @@ function ModulePass({ id, p, children }: { id: ModuleId; p: ModuleProgress; chil
   const { name } = moduleParts(id);
   const pct = (n: number) => (p.total ? (n / p.total) * 100 : 0);
   const empty = p.total === 0;
+  const rank = rankFor(p);
+  const next = nextRank(p);
 
   return (
     <li>
@@ -109,6 +119,11 @@ function ModulePass({ id, p, children }: { id: ModuleId; p: ModuleProgress; chil
           <div className="flex h-[3.75rem] items-center gap-3 px-4">
             <ModuleBadge id={id} />
             <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{name}</span>
+            {rank && (
+              <span title={`${rank.label} rank`} className={`rank-chip rank-${rank.id} shrink-0`}>
+                {rank.label}
+              </span>
+            )}
             {p.due > 0 ? (
               <span className="shrink-0 rounded-full bg-[var(--ink)] px-2 py-0.5 text-xs font-semibold text-[var(--pass)] tabular-nums">
                 {p.due} due
@@ -141,6 +156,11 @@ function ModulePass({ id, p, children }: { id: ModuleId; p: ModuleProgress; chil
             <Field label="Mature">{p.mature}</Field>
             <Field label="Due">{p.due}</Field>
           </dl>
+          {next && (
+            <p className="mt-3 text-sm text-[var(--ink-2)] tabular-nums">
+              {next.cards} more mature {next.cards === 1 ? "card" : "cards"} to reach {next.rank.label}
+            </p>
+          )}
           {children && <div className="mt-4">{children}</div>}
         </div>
       </details>

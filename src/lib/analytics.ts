@@ -16,7 +16,16 @@ const weekdayOf = (key: string) => new Date(toTime(key)).getUTCDay();
 
 export type AnalyticsInput = {
   cards: Card[];
-  reviews: { cardId: string; rating: "again" | "hard" | "good" | "easy"; reviewedAt: Date; durationMs: number | null }[];
+  reviews: {
+    cardId: string;
+    rating: "again" | "hard" | "good" | "easy";
+    reviewedAt: Date;
+    durationMs: number | null;
+    /** Auto-graded result, if the card type has one. */
+    correct?: boolean | null;
+    /** 0 guess, 1 unsure, 2 sure; null if not said. */
+    confidence?: number | null;
+  }[];
   states: { cardId: string; due: Date; mature: boolean }[];
   now: Date;
   timeZone: string;
@@ -40,7 +49,24 @@ export type Analytics = {
   byType: ({ type: CardType } & Tally)[];
   forecast: { day: string; count: number }[];
   overdue: number;
+  records: Records;
+  /** For each confidence level you chose, how often the auto-graded answer was right. */
+  calibration: { level: 0 | 1 | 2; answers: number; right: number }[];
 };
+
+export type Records = {
+  /** The day with the most reviews, ever. */
+  bestDay: { day: string; count: number } | null;
+  /** Most reviews on any day before today, to tell when today beats it. */
+  bestBeforeToday: number;
+  today: number;
+  /** The week with the best share kept, among weeks with at least MIN_WEEK_REVIEWS reviews. */
+  bestWeek: ({ start: string } & Tally) | null;
+  /** Longest run of right auto-graded answers in a row. */
+  longestRun: number;
+};
+
+const MIN_WEEK_REVIEWS = 20;
 
 const MIN_REVIEWS = 5;
 
@@ -102,6 +128,30 @@ export function buildAnalytics({
     return { start, ...(perWeek.get(start) ?? { reviews: 0, kept: 0 }) };
   });
 
+  // Records. Reviews arrive in any order, so sort a copy by time for the run of right answers.
+  let bestDay: Records["bestDay"] = null;
+  let bestBeforeToday = 0;
+  for (const [day, count] of perDay) {
+    if (!bestDay || count > bestDay.count || (count === bestDay.count && day < bestDay.day)) bestDay = { day, count };
+    if (day < today) bestBeforeToday = Math.max(bestBeforeToday, count);
+  }
+  let bestWeek: Records["bestWeek"] = null;
+  for (const [start, t] of perWeek) {
+    if (t.reviews < MIN_WEEK_REVIEWS) continue;
+    if (!bestWeek || t.kept / t.reviews > bestWeek.kept / bestWeek.reviews) bestWeek = { start, ...t };
+  }
+  let run = 0;
+  let longestRun = 0;
+  const calib = [0, 1, 2].map((level) => ({ level: level as 0 | 1 | 2, answers: 0, right: 0 }));
+  for (const r of reviews.toSorted((a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime())) {
+    if (r.correct === true) longestRun = Math.max(longestRun, ++run);
+    else if (r.correct === false) run = 0;
+    if (r.correct != null && r.confidence != null && calib[r.confidence]) {
+      calib[r.confidence].answers++;
+      if (r.correct) calib[r.confidence].right++;
+    }
+  }
+
   const forecast = Array.from({ length: forecastDays }, (_, i) => ({ day: addDays(today, i + 1), count: 0 }));
   let overdue = 0;
   let started = 0;
@@ -131,5 +181,7 @@ export function buildAnalytics({
     byType: [...perType].map(([type, t]) => ({ type, ...t })).sort((a, b) => rate(a) - rate(b)),
     forecast,
     overdue,
+    records: { bestDay, bestBeforeToday, today: perDay.get(today) ?? 0, bestWeek, longestRun },
+    calibration: calib.filter((c) => c.answers > 0),
   };
 }

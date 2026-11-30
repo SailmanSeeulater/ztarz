@@ -13,6 +13,7 @@ export const reviewRouter = router({
         rating: z.enum(RATINGS),
         correct: z.boolean().optional(),
         durationMs: z.number().int().min(0).max(3_600_000).optional(),
+        confidence: z.number().int().min(0).max(2).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

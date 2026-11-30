@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ModuleId } from "@/lib/content/schema";
 import { useTRPC } from "@/trpc/client";
+import { Ring } from "./motion";
 import { CardPass, Field } from "./pass";
 
 export type ExamQuestion = {
@@ -67,12 +68,19 @@ export function ExamRunner({ scope, questions, limitMs }: { scope: string; quest
   const answered = picked.filter((p) => p !== null).length;
   const blank = questions.length - answered;
   const low = left < 60_000;
+  const urgent = left < 10_000 && !sent;
 
   return (
     <div>
-      <div className="sticky top-[5.25rem] z-10 sm:top-[3.25rem] -mx-4 flex items-center gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur-md">
-        <span className={`rounded-full bg-group px-3 py-1 text-[0.9375rem] font-semibold tabular-nums ${low ? "text-bad" : ""}`} role="timer" aria-label="Time left">
-          {clock(left)}
+      <div className="sticky top-[3.25rem] z-10 -mx-4 flex items-center gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur-md">
+        {/* The ring drains with the clock, turns red for the last minute and beats for the last ten seconds. */}
+        <span
+          className={`inline-flex items-center gap-2 rounded-full bg-group py-1 pr-3 pl-1.5 text-[0.9375rem] font-semibold tabular-nums ${low ? "text-bad" : ""}`}
+        >
+          <Ring value={Math.max(0, left) / limitMs} size={22} stroke={3.5} label="" live className={urgent ? "timer-urgent" : ""} />
+          <span role="timer" aria-label="Time left">
+            {clock(left)}
+          </span>
         </span>
         <span className="text-[0.8125rem] text-label-2 tabular-nums">
           {answered} of {questions.length} answered
@@ -114,7 +122,7 @@ export function ExamRunner({ scope, questions, limitMs }: { scope: string; quest
 
       <CardPass
         key={q.cardId}
-        className="mt-4"
+        className="fx-rise mt-4"
         module={q.module}
         title={q.title}
         topRight={
@@ -136,7 +144,7 @@ export function ExamRunner({ scope, questions, limitMs }: { scope: string; quest
                     type="button"
                     aria-pressed={on}
                     onClick={() => setPicked((p) => p.map((v, i) => (i === pos ? (on ? null : c.key) : v)))}
-                    className={`flex w-full items-start gap-3 rounded-xl px-3.5 py-3 text-left text-[0.9375rem] transition-colors ${
+                    className={`flex w-full items-start gap-3 rounded-xl px-3.5 py-3 text-left text-[0.9375rem] transition-[background-color,color,scale] duration-200 active:scale-[0.99] ${
                       on ? "bg-[var(--ink)] text-[var(--pass)]" : "bg-[var(--well)] hover:bg-[var(--well-strong)]"
                     }`}
                   >

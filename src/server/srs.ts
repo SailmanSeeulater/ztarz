@@ -4,7 +4,7 @@ import { and, count, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { cardState, reviewLog, userPref } from "@/db/schema";
 import { DEFAULT_PREFS, validFocus, type Prefs } from "@/lib/prefs";
-import { allCards, getCard } from "@/lib/content";
+import { cardLookup, cardsFor } from "./owner";
 import { appTimeZone, startOfDay, startOfTomorrow } from "@/lib/srs/day";
 import { buildStreak, dayKey } from "@/lib/streak";
 import {
@@ -38,7 +38,9 @@ export async function savePrefs(userId: string, prefs: Prefs) {
 
 export async function getTodaySession(userId: string, now = new Date()) {
   const dayStart = startOfDay(now);
-  const [prefs, rows, [introduced], reviewed] = await Promise.all([
+  const [cards, getCard, prefs, rows, [introduced], reviewed] = await Promise.all([
+    cardsFor(userId),
+    cardLookup(userId),
     getPrefs(userId),
     db
       .select({
@@ -62,7 +64,7 @@ export async function getTodaySession(userId: string, now = new Date()) {
 
   const byId = new Map(rows.map((r) => [r.cardId, r]));
   const plan = planToday({
-    cards: allCards(),
+    cards,
     states: new Map(
       rows.map((r) => [r.cardId, { due: r.due, learning: r.state === "learning" || r.state === "relearning" }]),
     ),
@@ -87,7 +89,7 @@ export async function getTodaySession(userId: string, now = new Date()) {
   return {
     items,
     seed: randomInt(2 ** 31), // shuffles choices this session; server-chosen so hydration matches
-    totals: { cards: allCards().length, seen: allCards().filter((c) => seen.has(c.id)).length },
+    totals: { cards: cards.length, seen: cards.filter((c) => seen.has(c.id)).length },
     prefs,
   };
 }
@@ -100,15 +102,18 @@ const MATURE_MS = 21 * 86_400_000;
 export type ModuleProgress = { total: number; started: number; mature: number; due: number };
 
 export async function getModuleProgress(userId: string, now = new Date()) {
-  const rows = await db
-    .select({ cardId: cardState.cardId, due: cardState.due, lastReview: cardState.lastReview, state: cardState.state })
-    .from(cardState)
-    .where(eq(cardState.userId, userId));
+  const [cards, rows] = await Promise.all([
+    cardsFor(userId),
+    db
+      .select({ cardId: cardState.cardId, due: cardState.due, lastReview: cardState.lastReview, state: cardState.state })
+      .from(cardState)
+      .where(eq(cardState.userId, userId)),
+  ]);
   const byId = new Map(rows.map((r) => [r.cardId, r]));
   const dueBy = startOfTomorrow(now).getTime();
 
   const progress: Record<string, ModuleProgress> = {};
-  for (const card of allCards()) {
+  for (const card of cards) {
     const p = (progress[card.module] ??= { total: 0, started: 0, mature: 0, due: 0 });
     p.total++;
     const row = byId.get(card.id);
@@ -124,21 +129,30 @@ export async function getModuleProgress(userId: string, now = new Date()) {
 export async function getWeeklyReport(userId: string, now = new Date()) {
   // Eight days back covers the report's seven local days in any timezone.
   const since = new Date(startOfDay(now).getTime() - 8 * 86_400_000);
-  const [reviews, due] = await Promise.all([
+  const [cards, reviews, due] = await Promise.all([
+    cardsFor(userId),
     db
       .select({ cardId: reviewLog.cardId, rating: reviewLog.rating, reviewedAt: reviewLog.reviewedAt })
       .from(reviewLog)
       .where(and(eq(reviewLog.userId, userId), gte(reviewLog.reviewedAt, since))),
     db.select({ cardId: cardState.cardId, due: cardState.due }).from(cardState).where(eq(cardState.userId, userId)),
   ]);
-  return buildWeeklyReport({ cards: allCards(), reviews, due, now });
+  return buildWeeklyReport({ cards, reviews, due, now });
 }
 
 /** Everything the Progress page charts, from the whole review history. */
 export async function getAnalytics(userId: string, now = new Date()) {
-  const [reviews, states] = await Promise.all([
+  const [cards, reviews, states] = await Promise.all([
+    cardsFor(userId),
     db
-      .select({ cardId: reviewLog.cardId, rating: reviewLog.rating, reviewedAt: reviewLog.reviewedAt, durationMs: reviewLog.durationMs })
+      .select({
+        cardId: reviewLog.cardId,
+        rating: reviewLog.rating,
+        reviewedAt: reviewLog.reviewedAt,
+        durationMs: reviewLog.durationMs,
+        correct: reviewLog.correct,
+        confidence: reviewLog.confidence,
+      })
       .from(reviewLog)
       .where(eq(reviewLog.userId, userId)),
     db
@@ -147,7 +161,7 @@ export async function getAnalytics(userId: string, now = new Date()) {
       .where(eq(cardState.userId, userId)),
   ]);
   return buildAnalytics({
-    cards: allCards(),
+    cards,
     reviews,
     states: states.map((r) => ({
       cardId: r.cardId,
@@ -173,6 +187,7 @@ export async function getStreak(userId: string, now = new Date()) {
 /** Cards rated "again" in the last `days` days, most misses first: the pile worth drilling. */
 export async function getMissedCards(userId: string, { days = 14, limit = 12 } = {}, now = new Date()) {
   const since = new Date(now.getTime() - days * 86_400_000);
+  const getCard = await cardLookup(userId);
   const rows = await db
     .select({ cardId: reviewLog.cardId, missed: count() })
     .from(reviewLog)
@@ -195,10 +210,17 @@ export class UnknownCardError extends Error {}
  */
 export async function recordReview(
   userId: string,
-  input: { reviewId: string; cardId: string; rating: RatingName; correct?: boolean; durationMs?: number },
+  input: {
+    reviewId: string;
+    cardId: string;
+    rating: RatingName;
+    correct?: boolean;
+    durationMs?: number;
+    confidence?: number;
+  },
   now = new Date(),
 ) {
-  if (!getCard(input.cardId)) throw new UnknownCardError(input.cardId);
+  if (!(await cardLookup(userId))(input.cardId)) throw new UnknownCardError(input.cardId);
   const scheduler = await getScheduler();
   const key = and(eq(cardState.userId, userId), eq(cardState.cardId, input.cardId));
 
@@ -217,6 +239,7 @@ export async function recordReview(
         rating: input.rating,
         correct: input.correct,
         durationMs: input.durationMs,
+        confidence: input.confidence,
         revlog: JSON.parse(JSON.stringify(result.revlog)),
         reviewedAt: now,
       })

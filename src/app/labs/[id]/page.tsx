@@ -1,3 +1,5 @@
+import { PassSkeleton } from "@/components/skeletons";
+import { BACK } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,12 +26,13 @@ export default function LabPage({ params }: PageProps<"/labs/[id]">) {
     <article>
       <Link
         href="/labs"
+        transitionTypes={BACK}
         className="-ml-1.5 inline-flex items-center gap-0.5 text-[0.9375rem] text-tint hover:opacity-80"
       >
         <ChevronLeftIcon className="size-5" />
         Labs
       </Link>
-      <Suspense fallback={<div className="pass mt-4 h-96 animate-pulse opacity-60" />}>
+      <Suspense fallback={<PassSkeleton className="mt-4" choices={3} />}>
         <LabBody params={params} />
       </Suspense>
     </article>

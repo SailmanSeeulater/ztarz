@@ -60,7 +60,7 @@ export function GlossaryBrowser({
 
   return (
     <div>
-      <div className="sticky top-[5.25rem] z-10 -mx-4 sm:top-[3.25rem] bg-[var(--bg)]/90 px-4 pt-2 pb-3 backdrop-blur-md">
+      <div className="sticky top-[3.25rem] z-10 -mx-4 bg-[var(--bg)]/90 px-4 pt-2 pb-3 backdrop-blur-md">
         <input
           type="search"
           value={query}
@@ -90,7 +90,7 @@ export function GlossaryBrowser({
         <p className="mt-6 rounded-2xl bg-group px-4 py-3.5 text-label-2">No terms match “{query}”.</p>
       )}
 
-      <div className="mt-3 space-y-7">
+      <div className="mt-3 space-y-7" data-no-gloss>
         {[...groups].map(([letter, ts]) => (
           <section key={letter} aria-label={letter}>
             <h2 className="px-1 text-[0.8125rem] font-semibold tracking-wide text-label-2">{letter}</h2>

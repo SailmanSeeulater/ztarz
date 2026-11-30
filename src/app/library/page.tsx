@@ -1,9 +1,9 @@
+import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { allGlossary, allSolutions, cardsByModule, publicCards } from "@/lib/content";
-import { GLOSSARY_CATEGORIES } from "@/lib/content/schema";
+import { cardsByModule, publicCards } from "@/lib/content";
+import { buildSearchIndex } from "@/lib/search-index";
 import { LibrarySearch } from "@/components/library-search";
-import type { SearchItem } from "@/lib/search";
 import { MODULE_GROUPS, type ModuleId } from "@/lib/content/schema";
 import type { Card } from "@/lib/content";
 import { ChevronRightIcon } from "@/components/icons";
@@ -18,29 +18,7 @@ export const metadata: Metadata = { title: "Library" };
 
 export default function Library() {
   const byModule = new Map(cardsByModule());
-  const index: SearchItem[] = [
-    ...allGlossary().map((t) => ({
-      kind: "term" as const,
-      href: `/library/glossary#t-${t.id}`,
-      title: t.term,
-      context: t.aka ?? GLOSSARY_CATEGORIES[t.category],
-      extra: GLOSSARY_CATEGORIES[t.category],
-    })),
-    ...publicCards().map((c) => ({
-      kind: "card" as const,
-      href: `/cards/${c.id}`,
-      title: c.title,
-      context: moduleParts(c.module).name,
-      extra: [...c.tags, ...c.stack.map((l) => l.title)].join(" "),
-    })),
-    ...allSolutions().map((sol) => ({
-      kind: "solution" as const,
-      href: `/library/solutions/${sol.id}`,
-      title: `${sol.number}. ${sol.title}`,
-      context: sol.patterns.join(" · "),
-      extra: `leetcode ${sol.difficulty} ${sol.structures.join(" ")}`,
-    })),
-  ];
+  const index = buildSearchIndex();
   return (
     <div>
       <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Library</h1>
@@ -98,6 +76,7 @@ function ModuleSection({ id, cards }: { id: ModuleId; cards: Card[] }) {
         <li>
           <Link
             href={`/drill?m=${id}`}
+            transitionTypes={FORWARD}
             prefetch={false}
             className="flex items-center gap-3 border-b border-sep py-2.5 pr-3 pl-[4.25rem] text-[0.9375rem] font-medium text-tint transition-colors hover:bg-group-2"
           >
@@ -109,6 +88,7 @@ function ModuleSection({ id, cards }: { id: ModuleId; cards: Card[] }) {
           <li key={card.id} className="group/row">
             <Link
               href={`/cards/${card.id}`}
+              transitionTypes={FORWARD}
               className="flex items-center gap-3 pl-[4.25rem] transition-colors hover:bg-group-2 active:bg-group-2"
             >
               <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-sep py-3 pr-3 group-last/row:border-b-0">

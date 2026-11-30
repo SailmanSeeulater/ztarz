@@ -22,6 +22,9 @@ stamp "login"
 docker login ghcr.io -u "$user" --password-stdin
 trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
+# The version that's live now, to tell whether this deploy brings new migrations.
+prev=$(sed -n 's/^ZTARZ_TAG=//p' .env | tail -1)
+
 # Pin the tag in .env, so a later hand-run `docker compose up -d` starts this version
 # instead of falling back to :latest.
 sed -i '/^ZTARZ_TAG=/d' .env
@@ -30,11 +33,17 @@ echo "ZTARZ_TAG=$tag" >> .env
 stamp "pull $tag"
 docker compose pull app
 
-stamp "migrate"
-docker compose run --rm migrate
+# Starting the migrator costs about a minute on this VM, so skip it when drizzle/ hasn't
+# changed since the live version. Unknown or unreachable previous version: migrate anyway.
+if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null && git diff --quiet "$prev" "$tag" -- drizzle/; then
+  stamp "migrate: no new migrations since ${prev:0:7}, skipped"
+else
+  stamp "migrate"
+  docker compose run --rm migrate
+fi
 
 stamp "up"
-docker compose up -d app
+docker compose up -d --no-deps app
 
 stamp "check"
 docker compose ps
@@ -46,13 +55,13 @@ if [ "$have" != "$image:$tag" ]; then
   exit 1
 fi
 
-# Answering, not just started: ask /api/health (which also queries the database) for up
-# to two minutes, and stop early if the container dies.
+# Answering, not just started: ask /api/health (which also queries the database) every
+# second for up to two minutes, and stop early if the container dies.
 ok=""
-for _ in $(seq 1 24); do
+for _ in $(seq 1 120); do
   if curl -fs -m 3 http://127.0.0.1:3020/api/health >/dev/null; then ok=yes; break; fi
   [ "$(docker inspect -f '{{.State.Running}}' ztarz-app)" = "true" ] || break
-  sleep 5
+  sleep 1
 done
 restarts=$(docker inspect -f '{{.RestartCount}}' ztarz-app)
 if [ -z "$ok" ] || [ "$restarts" != "0" ]; then

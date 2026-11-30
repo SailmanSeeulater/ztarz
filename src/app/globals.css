@@ -211,8 +211,8 @@ html {
   background: var(--bg);
   scrollbar-color: var(--sep) var(--bg);
 }
+/* The page colour lives on html, so the fixed star field (z-index -1) can sit between it and the content. */
 body {
-  background: var(--bg);
   color: var(--label);
   font-feature-settings: "kern";
 }
@@ -510,4 +510,633 @@ textarea {
 .note-md img {
   max-width: 100%;
   border-radius: 0.5rem;
+}
+
+/* ---------- Motion and feedback ---------- */
+
+/* A swiped card may leave the screen sideways; that must never make the page scroll sideways. */
+body {
+  overflow-x: clip;
+}
+
+/* Swipe to answer (touch): the browser keeps vertical scrolling, we get the sideways drag. */
+.swipe {
+  touch-action: pan-y;
+  will-change: transform;
+}
+.swipe-badge {
+  position: absolute;
+  top: 1rem;
+  z-index: 20;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  background: var(--label);
+  color: var(--bg);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  transition: scale 140ms var(--ease-out-expo);
+}
+/* Dragging left shows the label on the right edge, where the card is leaving from. */
+.swipe-badge[data-side="left"] {
+  right: 1rem;
+}
+.swipe-badge[data-side="right"] {
+  left: 1rem;
+}
+.swipe-badge[data-armed="true"] {
+  scale: 1.12;
+}
+.swipe-badge[data-armed="true"][data-tone="good"] {
+  background: var(--good);
+  color: #04130a;
+}
+.swipe-badge[data-armed="true"][data-tone="bad"] {
+  background: var(--bad);
+  color: #1a0503;
+}
+
+/* Wrong: a quick shake of the choice you picked. Right: one soft swell. */
+@keyframes fx-shake {
+  15% {
+    translate: -7px;
+  }
+  35% {
+    translate: 6px;
+  }
+  55% {
+    translate: -4px;
+  }
+  75% {
+    translate: 3px;
+  }
+  90% {
+    translate: -1px;
+  }
+}
+@keyframes fx-pulse {
+  0% {
+    scale: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink, var(--label)) 55%, transparent);
+  }
+  40% {
+    scale: 1.025;
+  }
+  100% {
+    scale: 1;
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+.fx-shake {
+  animation: fx-shake 380ms ease-out;
+}
+.fx-pulse {
+  animation: fx-pulse 520ms var(--ease-out-expo);
+}
+
+/* A number or badge that lands with a little overshoot. */
+@keyframes fx-pop {
+  0% {
+    scale: 0.6;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.12;
+    opacity: 1;
+  }
+}
+.fx-pop {
+  animation: fx-pop 520ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Content arriving: up a little and in. Stagger siblings with --i. */
+@keyframes fx-rise {
+  from {
+    translate: 0 0.75rem;
+    opacity: 0;
+  }
+}
+.fx-rise {
+  animation: fx-rise 460ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Rings fill once as they appear; a live ring (the exam clock) glides between values. */
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-c);
+  }
+}
+.ring-fill {
+  animation: ring-fill 1100ms var(--ease-out-expo) 150ms both;
+}
+.ring-live {
+  transition:
+    stroke-dashoffset 500ms linear,
+    stroke 300ms;
+}
+
+/* Charts draw themselves: bars grow from their baseline, heatmap weeks fade in left to right. */
+@keyframes grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+.grow-y {
+  transform-origin: bottom;
+  animation: grow-y 620ms var(--ease-out-expo) both;
+  animation-delay: calc(120ms + var(--i, 0) * 35ms);
+}
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 700ms var(--ease-out-expo) both;
+  animation-delay: calc(120ms + var(--i, 0) * 45ms);
+}
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+.cell-in {
+  animation: cell-in 360ms var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 22ms);
+}
+
+/* The streak flame flickers while it's lit. */
+@keyframes flame {
+  0%,
+  100% {
+    scale: 1 1;
+    rotate: 0deg;
+  }
+  30% {
+    scale: 0.94 1.08;
+    rotate: -3deg;
+  }
+  60% {
+    scale: 1.05 0.96;
+    rotate: 2deg;
+  }
+}
+.flame-lit {
+  transform-origin: 50% 90%;
+  animation: flame 1.6s ease-in-out infinite;
+}
+
+/* The exam clock in its last ten seconds. */
+@keyframes timer-pulse {
+  50% {
+    scale: 1.12;
+  }
+}
+.timer-urgent {
+  animation: timer-pulse 1s ease-in-out infinite;
+}
+
+/* Milestone confetti: each piece falls its own way (--drift, --spin set inline). */
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+.confetti > span {
+  position: absolute;
+  top: 0;
+  animation: confetti-fall 2400ms cubic-bezier(0.25, 0.5, 0.55, 1) both;
+}
+
+/* Skeletons: the shape of what's coming, with a slow sheen passing over it. */
+@keyframes sheen {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skel {
+  border-radius: 0.5rem;
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--sk, var(--label)) 9%, transparent) 50%,
+      transparent 70%
+    )
+    0 0 / 200% 100%,
+    color-mix(in srgb, var(--sk, var(--label)) 10%, transparent);
+  animation: sheen 1.5s linear infinite;
+}
+.pass .skel {
+  --sk: var(--pass-ink);
+}
+
+/* ---------- Page transitions (Link transitionTypes) ---------- */
+
+/* Deeper into a section slides in from the right; back out, from the left; tabs cross-fade. */
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-slide {
+  from {
+    translate: var(--slide, 0);
+  }
+}
+::view-transition-old(.nav-forward) {
+  --slide: -3rem;
+  animation:
+    140ms ease-in both page-fade reverse,
+    320ms var(--ease-out-expo) both page-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide: 3rem;
+  animation:
+    220ms ease-out 110ms both page-fade,
+    380ms var(--ease-out-expo) 60ms both page-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide: 3rem;
+  animation:
+    140ms ease-in both page-fade reverse,
+    320ms var(--ease-out-expo) both page-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide: -3rem;
+  animation:
+    220ms ease-out 110ms both page-fade,
+    380ms var(--ease-out-expo) 60ms both page-slide;
+}
+::view-transition-old(.tab-fade) {
+  animation: 120ms ease-in both page-fade reverse;
+}
+::view-transition-new(.tab-fade) {
+  animation: 220ms ease-out 90ms both page-fade;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-shake,
+  .fx-pulse,
+  .fx-pop,
+  .fx-rise,
+  .ring-fill,
+  .grow-y,
+  .grow-x,
+  .cell-in,
+  .flame-lit,
+  .timer-urgent,
+  .skel {
+    animation: none;
+  }
+  .ring-live,
+  .swipe-badge {
+    transition: none;
+  }
+  .confetti {
+    display: none;
+  }
+}
+
+/* ---------- Atmosphere ---------- */
+
+/* The sky behind every page: a glow at the top tinted by the time of day, and stars on dark themes. */
+.starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  --glow: var(--tint);
+}
+.starfield[data-daypart="dawn"] {
+  --glow: #ff9a5a;
+}
+.starfield[data-daypart="dusk"] {
+  --glow: #a46bff;
+}
+.starfield[data-daypart="night"] {
+  --glow: #3b5bdb;
+}
+.starfield-glow {
+  position: absolute;
+  inset: -20vh -10vw auto;
+  height: 70vh;
+  background: radial-gradient(ellipse 60% 55% at 50% 0%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 70%);
+  transition: background 2s;
+}
+.starfield-stars {
+  position: absolute;
+  inset: 0;
+  color: var(--label);
+  mask-image: linear-gradient(to bottom, black 0%, black 45%, transparent 95%);
+}
+.star-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+  background: transparent;
+}
+.star-s {
+  opacity: 0.35;
+  animation: twinkle 7s ease-in-out infinite;
+}
+.star-m {
+  width: 1.5px;
+  height: 1.5px;
+  opacity: 0.5;
+  animation: twinkle 9s ease-in-out -3s infinite;
+}
+.star-l {
+  width: 2px;
+  height: 2px;
+  opacity: 0.7;
+  animation:
+    twinkle 5s ease-in-out -1s infinite,
+    drift 240s linear infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.12;
+  }
+}
+@keyframes drift {
+  to {
+    translate: -40px 20px;
+  }
+}
+/* On a white page stars would be specks of dust: keep the glow, softer, and drop the stars. */
+[data-theme="titanium"] .starfield-stars,
+[data-theme="boarding"] .starfield-stars,
+[data-theme="poppy"] .starfield-stars,
+[data-theme="sunflower"] .starfield-stars {
+  display: none;
+}
+[data-theme="titanium"] .starfield-glow,
+[data-theme="boarding"] .starfield-glow,
+[data-theme="poppy"] .starfield-glow,
+[data-theme="sunflower"] .starfield-glow {
+  opacity: 0.55;
+}
+
+/* The curriculum sky: always a night sky, whatever the theme. */
+.sky {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgb(76 70 180 / 0.35), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 90% 100%, rgb(20 110 140 / 0.3), transparent 70%),
+    linear-gradient(#060814, #0b1026);
+  color: white;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.sky-constellation {
+  cursor: pointer;
+  animation: fx-rise 600ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.sky-constellation:hover .sky-line,
+.sky-constellation:focus-visible .sky-line {
+  opacity: 0.7;
+}
+.sky-constellation:hover .sky-label {
+  fill: white;
+}
+.sky-line {
+  fill: none;
+  stroke: white;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  transition: opacity 200ms;
+}
+.sky-star {
+  fill: white;
+}
+.sky-dim {
+  opacity: 0.32;
+}
+.sky-started {
+  opacity: 0.7;
+}
+.sky-mature {
+  animation: twinkle-star 4s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes twinkle-star {
+  50% {
+    opacity: 0.65;
+  }
+}
+.sky-label {
+  fill: rgb(255 255 255 / 0.6);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: fill 200ms;
+}
+.sky-rank {
+  fill: #ffd56b;
+  font-size: 11px;
+}
+
+/* Module ranks: small metal chips. */
+.rank-chip {
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1a1206;
+}
+.rank-bronze {
+  background: linear-gradient(135deg, #e0a36b, #a8693a);
+}
+.rank-silver {
+  background: linear-gradient(135deg, #f1f3f6, #a9b0bb);
+}
+.rank-gold {
+  background: linear-gradient(135deg, #ffe08a, #d39b19);
+}
+.rank-star {
+  background: linear-gradient(135deg, #fff6c9, #ffd56b 40%, #9ad0ff);
+  box-shadow: 0 0 10px rgb(255 213 107 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-layer,
+  .sky-constellation,
+  .sky-mature {
+    animation: none;
+  }
+}
+
+/* Empty-state drawings bob gently, as if floating. */
+@keyframes bob {
+  50% {
+    translate: 0 -4px;
+  }
+}
+.empty-art {
+  animation: bob 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-art {
+    animation: none;
+  }
+}
+
+/* ---------- Layout chrome: phone tab bar, zen, text size ---------- */
+
+/* Height of the bottom tab bar on phones (0 where there is none); sticky bars sit on top of it. */
+:root {
+  --tabbar-h: calc(3.6rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  :root {
+    --tabbar-h: 0px;
+  }
+}
+
+/* Zen: only the work. The header and tabs go, and nothing else moves. */
+[data-zen] {
+  --tabbar-h: 0px;
+}
+[data-zen] .site-header,
+[data-zen] .tabbar {
+  display: none;
+}
+[data-zen] .starfield {
+  opacity: 0.5;
+}
+
+/* Text size scales everything sized in rem, which is everything. */
+[data-size="s"] {
+  font-size: 93.75%;
+}
+[data-size="l"] {
+  font-size: 112.5%;
+}
+[data-size="xl"] {
+  font-size: 125%;
+}
+
+/* ztarz's own "Reduce motion" switch: the same as the system setting, for this site only. */
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion="reduce"]::view-transition-group(*),
+[data-motion="reduce"]::view-transition-old(*),
+[data-motion="reduce"]::view-transition-new(*) {
+  animation: none !important;
+}
+[data-motion="reduce"] .confetti {
+  display: none;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  border-radius: 0.35rem;
+  border: 1px solid var(--sep);
+  border-bottom-width: 2px;
+  padding: 0 0.35em;
+  font-family: var(--font-sans);
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--label-2);
+  background: var(--group-2);
+}
+
+/* Command palette and shortcut sheet. */
+.palette::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(2px);
+}
+.palette[open] {
+  animation: palette-in 200ms var(--ease-out-expo);
+}
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+    scale: 0.98;
+  }
+}
+
+/* Glossary terms in card text: a dotted underline that shows the definition. */
+.gl-term {
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 0.2em;
+  cursor: help;
+  border-radius: 0.2rem;
+}
+.gl-term:hover,
+.gl-term:focus-visible {
+  text-decoration-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.gl-pop {
+  animation: palette-in 160ms var(--ease-out-expo);
+}
+
+/* Copy button on code blocks, shown on hover (always on touch screens). */
+.card-md pre,
+.note-md pre {
+  position: relative;
+}
+.copy-code {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  border-radius: 0.45rem;
+  padding: 0.15rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+pre:hover > .copy-code,
+.copy-code:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .copy-code {
+    opacity: 0.8;
+  }
+}
+
+/* A star that's just been switched on pops. */
+@keyframes star-pop {
+  40% {
+    scale: 1.35;
+    rotate: -12deg;
+  }
+}
+.star-on {
+  animation: star-pop 380ms var(--ease-out-expo);
 }

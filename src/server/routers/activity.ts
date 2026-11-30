@@ -17,12 +17,13 @@ export const activityRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const m = input.module && input.module in MODULES ? (input.module as ModuleId) : null;
-      const name = m ? MODULES[m].split(" · ").at(-1) : "missed cards";
+      const starred = input.module === "starred";
+      const name = m ? MODULES[m].split(" · ").at(-1) : starred ? "starred cards" : "missed cards";
       await logActivity(
         ctx.userId,
         "drill.finished",
         `Drilled ${name}: knew ${Math.min(input.knew, input.total)} of ${input.total}`,
-        m ? `/drill?m=${m}` : "/drill",
+        m ? `/drill?m=${m}` : starred ? "/drill?m=starred" : "/drill",
       );
       return { ok: true };
     }),
