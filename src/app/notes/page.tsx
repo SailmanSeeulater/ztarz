@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-art";
 import { ListSkeleton } from "@/components/skeletons";
 import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
@@ -53,9 +54,9 @@ async function Notes() {
         </p>
       )}
       {notes.length === 0 ? (
-        <p className="mt-6 rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">
-          No notes yet. Keep the things you keep looking up: commands, gotchas, your own explanations.
-        </p>
+        <EmptyState art="notebook" title="No notes yet" className="mt-6">
+          Keep the things you keep looking up: commands, gotchas, your own explanations.
+        </EmptyState>
       ) : (
         <ul className="mt-6 overflow-hidden rounded-2xl bg-group">
           {notes.map((n) => (

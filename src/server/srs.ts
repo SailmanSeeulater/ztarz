@@ -138,7 +138,14 @@ export async function getWeeklyReport(userId: string, now = new Date()) {
 export async function getAnalytics(userId: string, now = new Date()) {
   const [reviews, states] = await Promise.all([
     db
-      .select({ cardId: reviewLog.cardId, rating: reviewLog.rating, reviewedAt: reviewLog.reviewedAt, durationMs: reviewLog.durationMs })
+      .select({
+        cardId: reviewLog.cardId,
+        rating: reviewLog.rating,
+        reviewedAt: reviewLog.reviewedAt,
+        durationMs: reviewLog.durationMs,
+        correct: reviewLog.correct,
+        confidence: reviewLog.confidence,
+      })
       .from(reviewLog)
       .where(eq(reviewLog.userId, userId)),
     db
@@ -195,7 +202,14 @@ export class UnknownCardError extends Error {}
  */
 export async function recordReview(
   userId: string,
-  input: { reviewId: string; cardId: string; rating: RatingName; correct?: boolean; durationMs?: number },
+  input: {
+    reviewId: string;
+    cardId: string;
+    rating: RatingName;
+    correct?: boolean;
+    durationMs?: number;
+    confidence?: number;
+  },
   now = new Date(),
 ) {
   if (!getCard(input.cardId)) throw new UnknownCardError(input.cardId);
@@ -217,6 +231,7 @@ export async function recordReview(
         rating: input.rating,
         correct: input.correct,
         durationMs: input.durationMs,
+        confidence: input.confidence,
         revlog: JSON.parse(JSON.stringify(result.revlog)),
         reviewedAt: now,
       })

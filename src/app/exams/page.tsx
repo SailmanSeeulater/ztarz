@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-art";
 import { ListSkeleton } from "@/components/skeletons";
 import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
@@ -81,7 +82,9 @@ async function Exams() {
 
       <h2 className="mt-9 px-1 text-[1.25rem] font-bold tracking-[-0.01em]">Past exams</h2>
       {history.length === 0 ? (
-        <p className="mt-3 rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">None yet. Your results will be kept here.</p>
+        <EmptyState art="stopwatch" title="No exams yet" className="mt-3">
+          Your results will be kept here.
+        </EmptyState>
       ) : (
         <ul className="mt-3 overflow-hidden rounded-2xl bg-group">
           {history.map((h) => {

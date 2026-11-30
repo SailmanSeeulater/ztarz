@@ -1,5 +1,6 @@
 "use client";
 
+import { StarButton } from "./star-button";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -132,11 +133,14 @@ export function DrillSession({
         title={card.title}
         stack={card.stack}
         topRight={
-          <dl>
-            <Field label="Drill" align="end">
-              {pos + 1} / {cards.length}
-            </Field>
-          </dl>
+          <div className="flex items-start gap-2">
+            <StarButton cardId={card.id} className="-mt-0.5" />
+            <dl>
+              <Field label="Drill" align="end">
+                {pos + 1} / {cards.length}
+              </Field>
+            </dl>
+          </div>
         }
         fields={<Field label="Type">{TYPE_LABEL[card.type]}</Field>}
       >
@@ -150,7 +154,7 @@ export function DrillSession({
       <UpcomingStack modules={cards.slice(pos + 1).map((c) => c.module)} />
 
       {answer !== undefined && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-sep/70 bg-bg/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
+        <div className="sticky bottom-[var(--tabbar-h)] z-20 -mx-4 mt-6 border-t border-sep/70 bg-bg/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           {answer === null ? (
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => next(false)} className="rounded-xl bg-group px-2 py-2.5 text-[0.9375rem] font-semibold text-bad hover:bg-group-2">

@@ -72,6 +72,29 @@ async function Overview() {
         </div>
       </section>
 
+      <Records a={a} longestStreak={streak.longest} bestExam={exams.length ? Math.max(...exams.map((e) => Math.round((e.correct / e.total) * 100))) : null} />
+
+      {a.calibration.length > 0 && (
+        <section>
+          <Head title="How sure vs how right">From the &ldquo;How sure?&rdquo; chips</Head>
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            {a.calibration.map((c) => {
+              const p = Math.round((c.right / c.answers) * 100);
+              return (
+                <li key={c.level} className="rounded-2xl bg-group px-4 py-3">
+                  <p className="text-[0.8125rem] text-label-2">When {["guessing", "unsure", "sure"][c.level]}</p>
+                  <p className="mt-0.5 text-[1.25rem] font-semibold tabular-nums">
+                    <CountUp value={p} suffix="%" /> <span className="text-[0.8125rem] font-normal text-label-2">right</span>
+                  </p>
+                  <p className="text-[0.75rem] text-label-2 tabular-nums">{c.answers} answers</p>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 px-1 text-[0.8125rem] text-label-2">{calibrationLine(a.calibration)}</p>
+        </section>
+      )}
+
       <section>
         <Head title="Retention by week">Share of reviews you kept</Head>
         <div className="mt-3 rounded-2xl bg-group px-4 pt-4 pb-3">
@@ -196,6 +219,51 @@ async function Overview() {
         )}
       </section>
     </div>
+  );
+}
+
+function calibrationLine(c: Analytics["calibration"]) {
+  const sure = c.find((x) => x.level === 2);
+  const guess = c.find((x) => x.level === 0);
+  if (sure && sure.answers >= 5 && sure.right / sure.answers < 0.8)
+    return "You're often wrong when sure: those are the misconceptions worth a second look.";
+  if (guess && guess.answers >= 5 && guess.right / guess.answers > 0.7)
+    return "Your guesses are mostly right: you know more than you think.";
+  return "Well calibrated people are right about as often as they feel they are.";
+}
+
+/** Personal bests, as a row of small trophies. */
+function Records({ a, longestStreak, bestExam }: { a: Analytics; longestStreak: number; bestExam: number | null }) {
+  const r = a.records;
+  const items: { label: string; value: React.ReactNode; note?: string }[] = [
+    { label: "Longest streak", value: <>{longestStreak} {longestStreak === 1 ? "day" : "days"}</> },
+    { label: "Best day", value: r.bestDay ? `${r.bestDay.count} reviews` : "–", note: r.bestDay ? shortDate(r.bestDay.day) : undefined },
+    { label: "Right in a row", value: r.longestRun ? `${r.longestRun}` : "–", note: "auto-graded" },
+    {
+      label: "Best week kept",
+      value: r.bestWeek ? `${Math.round((r.bestWeek.kept / r.bestWeek.reviews) * 100)}%` : "–",
+      note: r.bestWeek ? `week of ${shortDate(r.bestWeek.start)}` : "20+ reviews",
+    },
+    { label: "Best exam", value: bestExam === null ? "–" : `${bestExam}%` },
+  ];
+  return (
+    <section>
+      <Head title="Personal records" />
+      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {items.map((it, i) => (
+          <li key={it.label} className="fx-pop rounded-2xl bg-group px-4 py-3" style={{ "--i": i } as React.CSSProperties}>
+            <p className="flex items-center gap-1.5 text-[0.8125rem] text-label-2">
+              <svg viewBox="0 0 24 24" aria-hidden className="size-3.5 text-[#ffd23f]" fill="currentColor">
+                <path d="M7 3h10v3a5 5 0 0 1-10 0zM5 4H3v2a3 3 0 0 0 3 3M19 4h2v2a3 3 0 0 1-3 3M10 13h4v3h-4zM8 20h8v-2H8z" />
+              </svg>
+              {it.label}
+            </p>
+            <p className="mt-0.5 text-[1.125rem] font-semibold tabular-nums">{it.value}</p>
+            {it.note && <p className="text-[0.75rem] text-label-2">{it.note}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

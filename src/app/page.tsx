@@ -1,8 +1,11 @@
+import { FactOfTheDay } from "@/components/fact-of-the-day";
+import { ResumeChip } from "@/components/resume";
 import { PassSkeleton } from "@/components/skeletons";
 import { FORWARD, TAB } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Greeting } from "@/components/greeting";
 import { ChevronRightIcon } from "@/components/icons";
 import { moduleParts } from "@/components/pass";
 import { StreakBadge } from "@/components/streak-badge";
@@ -16,7 +19,8 @@ export const metadata: Metadata = { title: "Today" };
 export default function TodayPage() {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-4">
+      <Greeting />
+      <div className="mt-1 flex items-baseline justify-between gap-4">
         <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Today</h1>
         <Link href="/progress" transitionTypes={TAB} className="inline-flex items-center text-[0.9375rem] text-tint hover:opacity-80">
           Progress
@@ -73,12 +77,14 @@ async function Today() {
           </span>
           <ChevronRightIcon className="size-3.5 shrink-0" />
         </Link>
+        <ResumeChip />
       </div>
       <div className="mt-6">
         <TRPCReactProvider>
           <TodaySession items={items} seed={seed} />
         </TRPCReactProvider>
       </div>
+      <FactOfTheDay />
     </>
   );
 }

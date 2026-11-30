@@ -211,3 +211,40 @@ test("exam, progress and activity log", async ({ page }) => {
   await expect(page.getByText(/^Reviewed \d+ cards/).first()).toBeVisible();
   await expect(page.getByText("Signed in").first()).toBeVisible();
 });
+
+test("palette, stars, sky and records", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+
+  // ⌘K finds a card by name and opens it.
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search and jump" });
+  await expect(palette).toBeVisible();
+  await palette.getByLabel("Search").fill("two sum");
+  await expect(palette.getByRole("option", { name: /1\. Two Sum/ })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await palette.getByRole("option", { name: /1\. Two Sum/ }).click();
+  await expect(page).toHaveURL(/\/library\/solutions\//);
+
+  // Star a card from its page; the starred drill deals it.
+  await page.goto("/cards/f1/dns-resolution");
+  await page.waitForLoadState("networkidle");
+  const title = (await page.locator("h1").textContent())!.trim();
+  await page.getByRole("button", { name: "Star this card" }).click();
+  await expect(page.getByRole("button", { name: "Unstar this card" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.goto("/drill?m=starred");
+  await expect(page.getByRole("heading", { name: "Starred", level: 1 })).toBeVisible();
+  await expect(page.locator("main h2").first()).toHaveText(title);
+
+  // The curriculum sky and personal records render.
+  await page.goto("/map");
+  await expect(page.getByRole("img", { name: /^Night sky of the curriculum/ })).toBeVisible();
+  await page.goto("/progress");
+  await expect(page.getByRole("heading", { name: "Personal records" })).toBeVisible();
+
+  // ? opens the shortcut sheet.
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+});

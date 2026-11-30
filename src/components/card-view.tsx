@@ -24,6 +24,8 @@ function shuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
+const CONFIDENCE = ["Guess", "Unsure", "Sure"] as const;
+
 // Card HTML is rendered at build time from Markdown in this repo, so it's trusted.
 function Md({ html, className = "" }: { html: string; className?: string }) {
   return <div className={`card-md ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -51,10 +53,15 @@ export function CardView({
   card,
   onAnswered,
   seed,
+  confidence,
+  onConfidence,
 }: {
   card: Card;
   onAnswered?: (correct: boolean | null) => void;
   seed?: number;
+  /** With onConfidence: ask "how sure?" before an auto-graded answer (optional to answer). */
+  confidence?: number;
+  onConfidence?: (c: number | undefined) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -90,6 +97,28 @@ export function CardView({
               <li key={s.key}>{s.heading}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {choices && onConfidence && (
+        <div className={`flex items-center gap-2 text-[0.8125rem] ${picked !== null ? "opacity-60" : ""}`}>
+          <span className="field-label">How sure?</span>
+          <div role="group" aria-label="How sure are you?" className="flex gap-1">
+            {CONFIDENCE.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                disabled={picked !== null}
+                aria-pressed={confidence === i}
+                onClick={() => onConfidence(confidence === i ? undefined : i)}
+                className={`rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                  confidence === i ? "bg-[var(--ink)] text-[var(--pass)]" : "bg-[var(--well)] hover:bg-[var(--well-strong)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

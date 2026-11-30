@@ -1,10 +1,9 @@
 import { FORWARD } from "@/components/page-transition";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { allGlossary, allSolutions, cardsByModule, publicCards } from "@/lib/content";
-import { GLOSSARY_CATEGORIES } from "@/lib/content/schema";
+import { cardsByModule, publicCards } from "@/lib/content";
+import { buildSearchIndex } from "@/lib/search-index";
 import { LibrarySearch } from "@/components/library-search";
-import type { SearchItem } from "@/lib/search";
 import { MODULE_GROUPS, type ModuleId } from "@/lib/content/schema";
 import type { Card } from "@/lib/content";
 import { ChevronRightIcon } from "@/components/icons";
@@ -19,29 +18,7 @@ export const metadata: Metadata = { title: "Library" };
 
 export default function Library() {
   const byModule = new Map(cardsByModule());
-  const index: SearchItem[] = [
-    ...allGlossary().map((t) => ({
-      kind: "term" as const,
-      href: `/library/glossary#t-${t.id}`,
-      title: t.term,
-      context: t.aka ?? GLOSSARY_CATEGORIES[t.category],
-      extra: GLOSSARY_CATEGORIES[t.category],
-    })),
-    ...publicCards().map((c) => ({
-      kind: "card" as const,
-      href: `/cards/${c.id}`,
-      title: c.title,
-      context: moduleParts(c.module).name,
-      extra: [...c.tags, ...c.stack.map((l) => l.title)].join(" "),
-    })),
-    ...allSolutions().map((sol) => ({
-      kind: "solution" as const,
-      href: `/library/solutions/${sol.id}`,
-      title: `${sol.number}. ${sol.title}`,
-      context: sol.patterns.join(" · "),
-      extra: `leetcode ${sol.difficulty} ${sol.structures.join(" ")}`,
-    })),
-  ];
+  const index = buildSearchIndex();
   return (
     <div>
       <h1 className="text-[2.125rem] leading-tight font-bold tracking-[-0.02em]">Library</h1>

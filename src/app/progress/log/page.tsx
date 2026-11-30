@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/empty-art";
 import { ListSkeleton } from "@/components/skeletons";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,7 +46,11 @@ async function Log() {
   const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
 
   if (days.length === 0) {
-    return <p className="mt-6 rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">Nothing yet. It fills in as you go.</p>;
+    return (
+      <EmptyState art="steps" title="Nothing yet" className="mt-6">
+        It fills in as you go.
+      </EmptyState>
+    );
   }
   return (
     <div className="mt-6 space-y-7">

@@ -2,8 +2,13 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { CommandPalette, SearchButton } from "@/components/command-palette";
+import { ContentEnhancer } from "@/components/content-enhancer";
+import { Starfield } from "@/components/starfield";
+import { ZenExit } from "@/components/zen";
 import { ThemePicker } from "@/components/theme-picker";
 import { TopNav, TopNavView } from "@/components/top-nav";
+import { DISPLAY_SCRIPT } from "@/lib/display";
 import { DEFAULT_DARK, THEME_SCRIPT } from "@/lib/themes";
 import "./globals.css";
 
@@ -32,26 +37,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Applies the saved theme before first paint, so there's no flash of the default. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
-        <header className="sticky top-0 z-20 border-b border-sep/60 bg-bg/80 backdrop-blur-xl">
-          {/* Phones: logo and theme on one row, the tabs on a full-width row below. Wider: one row. */}
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-            <Link href="/" className="text-[1.0625rem] font-bold tracking-tight">
+        <Starfield />
+        <header className="site-header sticky top-0 z-20 border-b border-sep/60 bg-bg/80 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2.5">
+            <Link href="/" className="mr-auto text-[1.0625rem] font-bold tracking-tight">
               ztarz
             </Link>
-            <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
-              {/* The nav reads the URL; its fallback is the same tabs with none selected. */}
-              <Suspense fallback={<TopNavView pathname={null} />}>
-                <TopNav />
-              </Suspense>
-            </div>
-            <div className="ml-auto sm:ml-0">
-              <ThemePicker />
-            </div>
+            {/* The nav reads the URL; its fallback is the same tabs with none selected. */}
+            <Suspense fallback={<TopNavView pathname={null} variant="tabs" />}>
+              <TopNav variant="tabs" />
+            </Suspense>
+            <SearchButton />
+            <ThemePicker />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-16">{children}</main>
+        <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-[calc(4rem+var(--tabbar-h))]">{children}</main>
+        {/* Phones: the sections as a tab bar along the bottom, under your thumb. */}
+        <Suspense fallback={<TopNavView pathname={null} variant="bar" />}>
+          <TopNav variant="bar" />
+        </Suspense>
+        <CommandPalette />
+        <ContentEnhancer />
+        <ZenExit />
       </body>
     </html>
   );

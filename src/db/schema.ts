@@ -6,6 +6,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -61,6 +62,8 @@ export const reviewLog = pgTable(
     // ts-fsrs revlog: the memory state *before* this review, kept for future optimizer runs.
     revlog: jsonb().$type<Record<string, unknown>>().notNull(),
     reviewedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** How sure you said you were before answering: 0 guess, 1 unsure, 2 sure. Null if not said. */
+    confidence: smallint(),
   },
   (t) => [index().on(t.userId, t.reviewedAt)],
 );
@@ -136,4 +139,15 @@ export const examAttempt = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.userId, t.createdAt)],
+);
+
+/** Cards you starred, to find again and drill as a set. */
+export const bookmark = pgTable(
+  "bookmark",
+  {
+    userId: userId(),
+    cardId: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.cardId] })],
 );

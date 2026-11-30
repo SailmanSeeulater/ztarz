@@ -1,3 +1,6 @@
+import { TRPCReactProvider } from "@/trpc/client";
+import { RememberCard } from "@/components/resume";
+import { StarButton } from "@/components/star-button";
 import { PassSkeleton } from "@/components/skeletons";
 import { BACK, FORWARD, PageTransition } from "@/components/page-transition";
 import type { Metadata } from "next";
@@ -43,12 +46,18 @@ async function CardBody({ params }: { params: PageProps<"/cards/[...slug]">["par
     // Keyed by card, so moving to a neighbour is an exit and an enter even though the route stays.
     <PageTransition key={card.id}>
       <SectionNav card={card} nav={nav} />
+      <RememberCard id={card.id} title={card.title} />
       <CardPass
       className="mt-4"
       module={card.module}
       title={card.title}
       stack={card.stack}
       titleAs="h1"
+      topRight={
+        <TRPCReactProvider>
+          <StarButton cardId={card.id} className="-mt-1 -mr-1.5" />
+        </TRPCReactProvider>
+      }
       fields={
         <>
           <Field label="Type">{TYPE_LABEL[card.type]}</Field>

@@ -72,4 +72,32 @@ describe("buildAnalytics", () => {
     expect(a.forecast).toHaveLength(14);
     expect(a.totals).toMatchObject({ started: 3, mature: 2, cards: 3 });
   });
+
+  it("keeps personal records: best day, today against the best before it, and the longest run", () => {
+    const graded = (iso: string, correct: boolean, confidence: number | null = null) => ({
+      ...rev("f1/a", iso, correct ? "good" : "again"),
+      correct,
+      confidence,
+    });
+    const a = buildAnalytics({
+      ...base,
+      reviews: [
+        graded("2026-11-20T09:00:00Z", true),
+        graded("2026-11-20T09:01:00Z", true),
+        graded("2026-11-20T09:02:00Z", false),
+        graded("2026-11-25T09:00:00Z", true, 2),
+        graded("2026-11-25T09:01:00Z", true, 2),
+        graded("2026-11-25T09:02:00Z", true, 0),
+        graded("2026-11-25T09:03:00Z", false, 0),
+      ],
+    });
+    expect(a.records.bestDay).toEqual({ day: "2026-11-25", count: 4 });
+    expect(a.records.bestBeforeToday).toBe(3);
+    expect(a.records.today).toBe(4);
+    expect(a.records.longestRun).toBe(3);
+    expect(a.calibration).toEqual([
+      { level: 0, answers: 2, right: 1 },
+      { level: 2, answers: 2, right: 2 },
+    ]);
+  });
 });

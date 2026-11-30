@@ -23,5 +23,10 @@ export function haptic(kind: keyof typeof PATTERNS) {
 }
 
 export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof window === "undefined") return false;
+  // Either the system setting or ztarz's own "Reduce motion" switch.
+  return (
+    document.documentElement.getAttribute("data-motion") === "reduce" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

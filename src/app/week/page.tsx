@@ -1,3 +1,4 @@
+import { ShareRecap } from "@/components/share-recap";
 import { PassSkeleton } from "@/components/skeletons";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -50,6 +51,14 @@ async function Report() {
         <div className="mt-5 border-t border-[var(--well-strong)] pt-4">
           <DayBars days={r.days} label="Reviews each day" highlightLast />
         </div>
+        {r.reviews > 0 && (
+          <div className="mt-5 flex items-center gap-3 border-t border-[var(--well-strong)] pt-4">
+            <ShareRecap />
+            <a href="/week/recap" target="_blank" rel="noreferrer" className="text-sm text-[var(--ink-2)] underline underline-offset-2">
+              Preview
+            </a>
+          </div>
+        )}
       </section>
 
       <Weakest report={r} />

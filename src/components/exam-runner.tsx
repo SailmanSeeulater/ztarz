@@ -72,7 +72,7 @@ export function ExamRunner({ scope, questions, limitMs }: { scope: string; quest
 
   return (
     <div>
-      <div className="sticky top-[5.25rem] z-10 sm:top-[3.25rem] -mx-4 flex items-center gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur-md">
+      <div className="sticky top-[3.25rem] z-10 -mx-4 flex items-center gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur-md">
         {/* The ring drains with the clock, turns red for the last minute and beats for the last ten seconds. */}
         <span
           className={`inline-flex items-center gap-2 rounded-full bg-group py-1 pr-3 pl-1.5 text-[0.9375rem] font-semibold tabular-nums ${low ? "text-bad" : ""}`}

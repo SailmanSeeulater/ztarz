@@ -1,5 +1,6 @@
 "use client";
 
+import { StarButton } from "./star-button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -25,6 +26,7 @@ import { FlameIcon } from "./streak-badge";
 import { Swipe, type SwipeAction } from "./swipe";
 import { TYPE_LABEL } from "./type-label";
 import { UpcomingStack } from "./upcoming-stack";
+import { ZenToggle } from "./zen";
 
 type Item = Session["items"][number] & { again?: boolean };
 type Stats = { answered: number; graded: number; correct: number; missed: number; results: ("kept" | "missed")[] };
@@ -53,6 +55,8 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
   const [answer, setAnswer] = useState<{ correct: boolean | null; reviewId: string } | null>(null);
   const [stats, setStats] = useState<Stats>({ answered: 0, graded: 0, correct: 0, missed: 0, results: [] });
   const shownAt = useRef(0);
+  // How sure you said you were before answering this card, if you said.
+  const [confidence, setConfidence] = useState<number | undefined>(undefined);
 
   const item = queue[pos];
   useEffect(() => {
@@ -76,6 +80,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
           cardId: item.card.id,
           rating,
           correct: answer.correct ?? undefined,
+          confidence,
           durationMs: Math.min(Date.now() - shownAt.current, 3_600_000),
         },
         {
@@ -95,6 +100,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
               if (res.requeue) setQueue((q) => [...q, { ...item, preview: res.preview, again: true }]);
               setPos((p) => p + 1);
               setAnswer(null);
+              setConfidence(undefined);
               setTurn((t) => t + 1);
             });
             record.reset();
@@ -102,7 +108,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
         },
       );
     },
-    [item, answer, record, pos, queue.length],
+    [item, answer, record, pos, queue.length, confidence],
   );
 
   // On a phone, the answered card can be thrown: left for Again, right for Good.
@@ -131,7 +137,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
 
   if (queue.length === 0) {
     return (
-      <EndPass title="All caught up">
+      <EndPass title="All caught up" moon>
         Nothing is due and there are no new cards left today. Want more?{" "}
         <Link href="/drill" className="underline underline-offset-2">
           Drill what you&apos;ve missed lately
@@ -165,13 +171,16 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
             title={item.card.title}
             stack={item.card.stack}
             topRight={
-              <dl>
-                <Field label="Card" align="end">
-                  <span>
-                    {pos + 1} / {queue.length}
-                  </span>
-                </Field>
-              </dl>
+              <div className="flex items-start gap-2">
+                <StarButton cardId={item.card.id} className="-mt-0.5" />
+                <dl>
+                  <Field label="Card" align="end">
+                    <span>
+                      {pos + 1} / {queue.length}
+                    </span>
+                  </Field>
+                </dl>
+              </div>
             }
             fields={
               <>
@@ -186,6 +195,8 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
             <CardView
               card={item.card}
               seed={seed + turn}
+              confidence={confidence}
+              onConfidence={setConfidence}
               onAnswered={(correct) => setAnswer({ correct, reviewId: crypto.randomUUID() })}
             />
           </CardPass>
@@ -193,13 +204,15 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
         </Swipe>
 
         <UpcomingStack modules={upcoming.map((u) => u.card.module)} />
-        <p className="mt-3 text-center text-xs text-label-2">
+        <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-label-2">
           {upcoming.length === 0 ? "Last card today" : `${upcoming.length} more after this one`}
+          <span aria-hidden>·</span>
+          <ZenToggle />
         </p>
       </div>
 
       {answer && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-sep/70 bg-bg/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
+        <div className="sticky bottom-[var(--tabbar-h)] z-20 -mx-4 mt-6 border-t border-sep/70 bg-bg/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
           {record.isError && (
             <p role="alert" className="mb-2 text-sm text-bad">
               Couldn&apos;t save that answer. Try again.
@@ -251,6 +264,12 @@ const MILESTONE_LINE: Record<number, string> = {
 function SessionSummary({ stats }: { stats: Stats }) {
   const trpc = useTRPC();
   const { data: streak } = useQuery(trpc.session.streak.queryOptions());
+  const { data: analytics } = useQuery(trpc.session.analytics.queryOptions());
+  // Today beat every earlier day (and there was an earlier day to beat).
+  const record =
+    analytics && analytics.records.bestBeforeToday > 0 && analytics.records.today > analytics.records.bestBeforeToday
+      ? analytics.records.today
+      : null;
   const pct = stats.graded ? Math.round((stats.correct / stats.graded) * 100) : null;
   const kept = stats.answered - stats.missed;
 
@@ -323,6 +342,11 @@ function SessionSummary({ stats }: { stats: Stats }) {
           </p>
         )}
         {milestone && <p className="fx-rise mt-3 text-[1.0625rem] font-semibold">{MILESTONE_LINE[milestone]}</p>}
+        {record && (
+          <p className="fx-pop mt-3 flex w-fit items-center gap-2 rounded-full bg-[var(--well)] py-1.5 pr-4 pl-3 font-semibold" style={{ "--i": 8 } as React.CSSProperties}>
+            <span aria-hidden>🏆</span> New record: {record} reviews in a day
+          </p>
+        )}
 
         <p className="mt-5 border-t border-[var(--well-strong)] pt-4 text-[var(--ink-2)]">
           See you tomorrow. Still warm?{" "}
@@ -338,10 +362,24 @@ function SessionSummary({ stats }: { stats: Stats }) {
 }
 
 /** The closing pass: same shape as a card, in the first pass colour. */
-function EndPass({ title, children }: { title: string; children: React.ReactNode }) {
+function EndPass({ title, moon = false, children }: { title: string; moon?: boolean; children: React.ReactNode }) {
   return (
     <ViewTransition enter={DEAL_IN} default="none">
-      <section className="pass pass-enter px-5 pt-5 pb-6">
+      <section className="pass pass-enter relative isolate overflow-hidden px-5 pt-5 pb-6">
+        {moon && (
+          <svg
+            viewBox="0 0 64 64"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            aria-hidden
+            className="empty-art absolute -top-2 -right-3 -z-10 size-36 opacity-25"
+          >
+            <path d="M44 14a20 20 0 1 0 14 26A16 16 0 0 1 44 14z" />
+            <path d="M14 14v6M11 17h6M54 52v4M52 54h4M20 50v3M18.5 51.5h3" />
+          </svg>
+        )}
         <h2 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.015em]">{title}</h2>
         <p className="mt-5 border-t border-[var(--well-strong)] pt-4 text-[var(--ink-2)]">{children}</p>
       </section>
