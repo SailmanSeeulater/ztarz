@@ -13,11 +13,11 @@ pnpm install
 cp .env.example .env  # then fill in BETTER_AUTH_SECRET and the OWNER_* values
 pnpm db:up            # Postgres 18 in Docker on :5433
 pnpm db:migrate
-pnpm owner:create     # creates the single account (public sign-up is off)
+pnpm owner:create     # creates your owner account (sign-up is invite-only)
 pnpm dev              # builds the card index, then starts Next.js on :3000
 ```
 
-Sign in at `/sign-in`; `/` is today's session. `pnpm build` fails on any invalid card.
+Sign in at `/sign-in`; `/` is today's session. Invite friends from `/account`: each link makes one account, and friends never see cards in `content/private`. `pnpm build` fails on any invalid card.
 
 ## Tests
 

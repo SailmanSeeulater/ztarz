@@ -1,9 +1,12 @@
 /**
  * Creates the single owner account from OWNER_EMAIL / OWNER_PASSWORD / OWNER_NAME in .env.
- * Public sign-up is disabled, so this goes through Better Auth's internal adapter,
+ * Sign-up is invite-only, so this goes through Better Auth's internal adapter,
  * the same calls its own sign-up route makes. Safe to re-run.
  */
 import "dotenv/config";
+import { eq } from "drizzle-orm";
+import { db } from "../src/db";
+import { user as userTable } from "../src/db/schema";
 import { auth } from "../src/lib/auth";
 
 const name = process.env.OWNER_NAME?.trim() || "Owner";
@@ -23,6 +26,7 @@ async function main() {
   const ctx = await auth.$context;
   const existing = await ctx.internalAdapter.findUserByEmail(email);
   if (existing) {
+    await db.update(userTable).set({ role: "owner" }).where(eq(userTable.id, existing.user.id));
     console.log(`✓ owner already exists (${email})`);
     return;
   }
@@ -37,6 +41,7 @@ async function main() {
     accountId: user.id,
     password: await ctx.password.hash(password),
   });
+  await db.update(userTable).set({ role: "owner" }).where(eq(userTable.id, user.id));
   console.log(`✓ created owner ${email}`);
 }
 

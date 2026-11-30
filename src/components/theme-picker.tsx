@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
 import { signOut } from "@/app/sign-in/actions";
@@ -155,10 +156,13 @@ function Switch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 }
 
 function SignOut() {
-  if (usePathname() === "/sign-in") return null;
+  if (["/sign-in", "/sign-up", "/reset-password"].includes(usePathname())) return null;
   return (
-    <form action={signOut} className="border-t border-sep">
-      <button type="submit" className="w-full px-3.5 py-2.5 text-left text-bad hover:bg-group">
+    <form action={signOut} className="flex border-t border-sep">
+      <Link href="/account" className="flex-1 px-3.5 py-2.5 text-label hover:bg-group">
+        Account
+      </Link>
+      <button type="submit" className="flex-1 border-l border-sep px-3.5 py-2.5 text-left text-bad hover:bg-group">
         Sign out
       </button>
     </form>

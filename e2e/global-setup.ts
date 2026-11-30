@@ -19,7 +19,9 @@ export default async function globalSetup() {
 
   const db = postgres(E2E_DATABASE_URL, { onnotice: () => {} });
   try {
-    await db`truncate review_log, card_state, lab_attempt, note, user_pref, activity, exam_attempt, bookmark`;
+    await db`truncate review_log, card_state, lab_attempt, note, user_pref, activity, exam_attempt, bookmark, invite`;
+    // Accounts made by the invite test; the owner is kept (and re-made below if missing).
+    await db`delete from "user" where role <> 'owner'`;
   } finally {
     await db.end();
   }

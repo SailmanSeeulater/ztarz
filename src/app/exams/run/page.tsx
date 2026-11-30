@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExamRunner, type ExamQuestion } from "@/components/exam-runner";
-import { allCards } from "@/lib/content";
 import { EXAM_SIZES, SECONDS_PER_QUESTION, pickExam, resolveScope } from "@/lib/exam";
 import { getCurrentUser } from "@/lib/session";
+import { cardsFor } from "@/server/owner";
 import { seededShuffle } from "@/lib/shuffle";
 import { TRPCReactProvider } from "@/trpc/client";
 import { getCaller } from "@/trpc/server";
@@ -23,7 +23,7 @@ export default function ExamRunPage({ searchParams }: PageProps<"/exams/run">) {
 
 async function Run({ searchParams }: { searchParams: PageProps<"/exams/run">["searchParams"] }) {
   const sp = await searchParams;
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const scopeId = typeof sp.scope === "string" ? sp.scope : "all";
   const n = Number(sp.n);
   const size = (EXAM_SIZES as readonly number[]).includes(n) ? n : EXAM_SIZES[0];
@@ -31,7 +31,7 @@ async function Run({ searchParams }: { searchParams: PageProps<"/exams/run">["se
   const scope = resolveScope(scopeId, prefs.focus);
 
   const seed = randomInt(2 ** 31);
-  const paper = scope ? pickExam(allCards(), scope.modules, size, seed) : [];
+  const paper = scope ? pickExam(await cardsFor(user.id), scope.modules, size, seed) : [];
   if (!scope || paper.length === 0) {
     return (
       <p className="rounded-2xl bg-group px-4 py-3.5 text-[0.9375rem] text-label-2">

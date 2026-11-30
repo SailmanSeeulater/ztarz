@@ -36,6 +36,13 @@
       "when": 1795992173925,
       "tag": "0004_bookmarks_confidence",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796016062485,
+      "tag": "0005_invites_roles",
+      "breakpoints": true
     }
   ]
 }

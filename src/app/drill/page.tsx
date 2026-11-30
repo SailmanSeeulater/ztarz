@@ -7,9 +7,9 @@ import { Suspense } from "react";
 import { DrillSession } from "@/components/drill-session";
 import { ChevronLeftIcon } from "@/components/icons";
 import { moduleParts } from "@/components/pass";
-import { allCards, getCard } from "@/lib/content";
 import { MODULES, type ModuleId } from "@/lib/content/schema";
 import { getCurrentUser } from "@/lib/session";
+import { cardLookup, cardsFor } from "@/server/owner";
 import { seededShuffle } from "@/lib/shuffle";
 import { TRPCReactProvider } from "@/trpc/client";
 import { getCaller } from "@/trpc/server";
@@ -30,7 +30,8 @@ export default function DrillPage({ searchParams }: PageProps<"/drill">) {
 
 async function Drill({ searchParams }: { searchParams: PageProps<"/drill">["searchParams"] }) {
   const { m } = await searchParams;
-  await getCurrentUser();
+  const user = await getCurrentUser();
+  const [cardsList, getCard] = await Promise.all([cardsFor(user.id), cardLookup(user.id)]);
   const seed = randomInt(2 ** 31);
   const moduleId = typeof m === "string" && m in MODULES ? (m as ModuleId) : null;
   const starred = m === "starred";
@@ -38,7 +39,7 @@ async function Drill({ searchParams }: { searchParams: PageProps<"/drill">["sear
 
   const cards = moduleId
     ? seededShuffle(
-        allCards().filter((c) => c.module === moduleId),
+        cardsList.filter((c) => c.module === moduleId),
         seed,
       ).slice(0, DRILL_SIZE)
     : starred

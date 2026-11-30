@@ -16,6 +16,8 @@ export const user = pgTable("user", {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
+  /** "owner" (you: private cards, invites) or "member" (a friend you invited). Not Better Auth's. */
+  role: text().notNull().default("member"),
   ...timestamps,
 });
 

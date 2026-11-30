@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { bookmark } from "@/db/schema";
-import { getCard } from "@/lib/content";
+import { cardLookup } from "../owner";
 import { protectedProcedure, router } from "../trpc";
 
 export const MAX_BOOKMARKS = 500;
@@ -22,7 +22,7 @@ export const bookmarkRouter = router({
   set: protectedProcedure
     .input(z.object({ cardId: z.string().min(1).max(200), starred: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
-      if (!getCard(input.cardId)) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown card" });
+      if (!(await cardLookup(ctx.userId))(input.cardId)) throw new TRPCError({ code: "NOT_FOUND", message: "Unknown card" });
       if (input.starred) {
         const existing = await db.$count(bookmark, eq(bookmark.userId, ctx.userId));
         if (existing >= MAX_BOOKMARKS) throw new TRPCError({ code: "BAD_REQUEST", message: "Too many starred cards" });

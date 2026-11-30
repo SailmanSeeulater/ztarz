@@ -6,11 +6,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRightIcon } from "@/components/icons";
 import { moduleParts } from "@/components/pass";
-import { allCards } from "@/lib/content";
 import { MODULE_GROUPS, type ModuleId } from "@/lib/content/schema";
 import { EXAM_SIZES, PASS_MARK, SECONDS_PER_QUESTION, examPool } from "@/lib/exam";
 import { appTimeZone } from "@/lib/srs/day";
 import { getCurrentUser } from "@/lib/session";
+import { cardsFor } from "@/server/owner";
 import { getCaller } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Exams" };
@@ -31,10 +31,10 @@ export default function ExamsPage() {
 }
 
 async function Exams() {
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const caller = await getCaller();
-  const [history, prefs] = await Promise.all([caller.exam.history(), caller.prefs.get()]);
-  const count = (modules: Set<ModuleId> | null) => examPool(allCards(), modules).length;
+  const [history, prefs, cards] = await Promise.all([caller.exam.history(), caller.prefs.get(), cardsFor(user.id)]);
+  const count = (modules: Set<ModuleId> | null) => examPool(cards, modules).length;
   const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: appTimeZone() });
   const field = "w-full rounded-xl bg-group-2 px-3 py-2.5 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-tint";
 

@@ -12,9 +12,14 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    // Single-user for now: the owner is created by `pnpm owner:create`.
+    // Invite-only: accounts are made by the sign-up Server Action (with a valid invite) or by
+    // `pnpm owner:create`, never by Better Auth's public sign-up endpoint.
     disableSignUp: true,
+    minPasswordLength: 10,
+    revokeSessionsOnPasswordReset: true,
   },
+  // nginx overwrites X-Real-IP, so Better Auth's own rate limiting sees each visitor's address.
+  advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
   telemetry: { enabled: false },
   plugins: [nextCookies()], // must stay last: sets cookies from Server Actions
 });

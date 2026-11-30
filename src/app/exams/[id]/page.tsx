@@ -7,10 +7,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckIcon, ChevronLeftIcon, CrossIcon } from "@/components/icons";
 import { Field, moduleParts } from "@/components/pass";
-import { getCard, isPrivate } from "@/lib/content";
+import { isPrivate } from "@/lib/content";
 import { PASS_MARK, gradeExam } from "@/lib/exam";
 import { appTimeZone } from "@/lib/srs/day";
 import { getCurrentUser } from "@/lib/session";
+import { cardLookup } from "@/server/owner";
 import { getCaller } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Exam result" };
@@ -33,13 +34,13 @@ const mins = (ms: number) => `${Math.floor(ms / 60_000)}m ${String(Math.round((m
 
 async function Result({ params }: { params: PageProps<"/exams/[id]">["params"] }) {
   const { id } = await params;
-  await getCurrentUser();
+  const user = await getCurrentUser();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const attempt = await (await getCaller()).exam.get({ id });
   if (!attempt) notFound();
 
   // Shown as it was marked on the day; the breakdown is rebuilt from the cards as they are now.
-  const g = gradeExam(getCard, attempt.answers);
+  const g = gradeExam(await cardLookup(user.id), attempt.answers);
   const pct = Math.round((attempt.correct / attempt.total) * 100);
   const passed = attempt.correct / attempt.total >= PASS_MARK;
   const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: appTimeZone() }).format(attempt.createdAt);

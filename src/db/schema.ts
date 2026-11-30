@@ -151,3 +151,15 @@ export const bookmark = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.cardId] })],
 );
+
+/** One-use sign-up links the owner hands out. Sign-up is invite-only. */
+export const invite = pgTable("invite", {
+  code: text().primaryKey(),
+  createdBy: userId(),
+  /** Who it's for, so the owner can tell their invites apart. */
+  note: text().notNull().default(""),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  usedAt: timestamp({ withTimezone: true }),
+  usedBy: text().references(() => user.id, { onDelete: "set null" }),
+});

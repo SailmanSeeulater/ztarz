@@ -36,6 +36,7 @@ const ACTIONS: Action[] = [
   { id: "missed", title: "Drill what I missed lately", hint: "Practice, not recorded", run: (go) => go("/drill") },
   { id: "starred", title: "Drill my starred cards", hint: "Practice, not recorded", run: (go) => go("/drill?m=starred") },
   { id: "focus", title: "Focus", hint: "Pick modules and new cards per day", run: (go) => go("/focus") },
+  { id: "account", title: "Account", hint: "Password, invites, your data", run: (go) => go("/account") },
   { id: "zen", title: "Toggle zen mode", hint: "Hide the header while you study", keys: "Z", run: () => setZen(!zenOn()) },
 ];
 

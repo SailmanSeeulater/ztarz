@@ -66,7 +66,7 @@ DNS: an `A` record for `ztarz` pointing at the VPS, at Namecheap.
 
 ## Creating your account
 
-Sign-up is off; the owner account is created once, from your machine, through an SSH tunnel to the production database:
+Sign-up is invite-only (invites come from the owner's `/account` page), so the owner account is created once, from your machine, through an SSH tunnel to the production database:
 
 ```bash
 ssh -N -L 5435:127.0.0.1:5435 oracle &
@@ -76,6 +76,10 @@ DATABASE_URL="postgres://ztarz:$DB_PASS@localhost:5435/ztarz" \
   pnpm owner:create
 kill %1
 ```
+
+## Friends
+
+Make an invite on `/account` and send the link; it creates one account and expires after 14 days. There's no email, so when a friend forgets their password, make them a reset link from the People list on the same page (one use, 24 hours). Members can download their data and delete their account themselves; the privacy note is at `/privacy`.
 
 ## Everyday operations (on the server, in `~/ztarz`)
 

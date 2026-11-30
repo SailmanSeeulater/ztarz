@@ -3,9 +3,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { examAttempt } from "@/db/schema";
-import { getCard } from "@/lib/content";
 import { gradeExam, resolveScope } from "@/lib/exam";
 import { logActivity } from "../activity";
+import { cardLookup } from "../owner";
 import { getPrefs } from "../srs";
 import { protectedProcedure, router } from "../trpc";
 
@@ -27,7 +27,7 @@ export const examRouter = router({
       const scope = resolveScope(input.scope, (await getPrefs(ctx.userId)).focus);
       if (!scope) throw new TRPCError({ code: "BAD_REQUEST", message: "Unknown exam scope" });
       const unique = [...new Map(input.answers.map((a) => [a.cardId, a])).values()];
-      const graded = gradeExam(getCard, unique);
+      const graded = gradeExam(await cardLookup(ctx.userId), unique);
       if (graded.total === 0) throw new TRPCError({ code: "BAD_REQUEST", message: "No questions to mark" });
       const [row] = await db
         .insert(examAttempt)

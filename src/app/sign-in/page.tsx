@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function SignInPage() {
+export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <div className="mx-auto max-w-sm pt-6">
       <section className="pass px-5 pt-4 pb-5" data-hue="1">
@@ -21,7 +22,25 @@ export default function SignInPage() {
           </div>
         </dl>
       </section>
+      <Suspense fallback={null}>
+        <Notice searchParams={searchParams} />
+      </Suspense>
       <SignInForm />
+      <p className="mt-6 px-1 text-center text-[0.8125rem] text-label-2">
+        ztarz is invite-only: open the invite link you were sent to make an account. Forgot your password? Ask whoever invited
+        you for a reset link.
+      </p>
     </div>
+  );
+}
+
+async function Notice({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
+  const sp = await searchParams;
+  const text = sp.reset ? "Password changed. Sign in with your new one." : sp.deleted ? "Your account and its data are deleted." : null;
+  if (!text) return null;
+  return (
+    <p role="status" className="mt-4 rounded-2xl bg-group px-4 py-3 text-[0.9375rem]">
+      {text}
+    </p>
   );
 }
