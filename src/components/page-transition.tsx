@@ -9,7 +9,8 @@ const BY_TYPE = { "nav-forward": "nav-forward", "nav-back": "nav-back", tab: "ta
 
 /**
  * A page's content as one moving piece: it slides in from the right when you go deeper, from the
- * left when you come back, and cross-fades between tabs. Links without a type don't animate.
+ * left when you come back, and fades in between tabs. The page you leave goes at once (globals.css
+ * says why). Links without a type don't animate.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
