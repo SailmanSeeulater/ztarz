@@ -1,6 +1,7 @@
 /**
  * Reads content/cards/**\/*.md (public, in git) and content/private/**\/*.md (gitignored,
- * ids prefixed "private/"), validates each card, and writes src/generated/cards.json.
+ * ids prefixed "private/"), validates each card, and writes src/generated/cards.json and
+ * private-cards.json. Only the public file is bundled into the app.
  * Card ids are file paths without ".md", so renaming a file is a deliberate act
  * (it orphans that card's review history).
  */
@@ -97,11 +98,13 @@ if (errors.length) {
 }
 
 mkdirSync(join(root, "src", "generated"), { recursive: true });
-writeFileSync(outFile, JSON.stringify(cards, null, 2) + "\n");
+const isPrivate = (c: Card) => c.id.startsWith("private/");
+writeFileSync(outFile, JSON.stringify(cards.filter((c) => !isPrivate(c)), null, 2) + "\n");
+writeFileSync(join(root, "src", "generated", "private-cards.json"), JSON.stringify(cards.filter(isPrivate)) + "\n");
 writeFileSync(join(root, "src", "generated", "labs.json"), JSON.stringify(labs, null, 2) + "\n");
 writeFileSync(join(root, "src", "generated", "glossary.json"), JSON.stringify(glossary, null, 2) + "\n");
 writeFileSync(join(root, "src", "generated", "solutions.json"), JSON.stringify(solutions, null, 2) + "\n");
-const priv = cards.filter((c) => c.id.startsWith("private/")).length;
+const priv = cards.filter(isPrivate).length;
 console.log(
   `✓ ${cards.length} cards (${priv} private), ${labs.length} labs, ${glossary.length} glossary terms, ${solutions.length} solutions → ${relative(root, outFile)}`,
 );

@@ -5,5 +5,8 @@ node_modules
 .env.*
 !.env.example
 src/generated
+# Private cards are mounted at runtime; an image must never contain them.
+content/private
+deploy/private
 *.log
 .claude

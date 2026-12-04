@@ -28,7 +28,10 @@ import { TYPE_LABEL } from "./type-label";
 import { UpcomingStack } from "./upcoming-stack";
 import { ZenToggle } from "./zen";
 
-type Item = Session["items"][number] & { again?: boolean };
+/** `project` is set in a rehearsal: which of your projects the question is about. */
+type Item = Session["items"][number] & { again?: boolean; project?: string };
+/** A mock interview on your own projects (/admin): the same session, with a timer and its own way out. */
+type Rehearsal = { again: string; back: { href: string; label: string } };
 type Stats = { answered: number; graded: number; correct: number; missed: number; results: ("kept" | "missed")[] };
 
 /** Enter and exit animations for passes, keyed by transition type; only a "deal" moves them. */
@@ -44,7 +47,7 @@ const SLOT_LABEL: Record<Slot, string> = {
 
 const RATING_LABEL: Record<RatingName, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
-export function TodaySession({ items, seed }: { items: Session["items"]; seed: number }) {
+export function TodaySession({ items, seed, rehearsal }: { items: Item[]; seed: number; rehearsal?: Rehearsal }) {
   const trpc = useTRPC();
   const record = useMutation(trpc.review.record.mutationOptions());
 
@@ -155,7 +158,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
     );
   }
 
-  if (!item) return <SessionSummary stats={stats} />;
+  if (!item) return <SessionSummary stats={stats} rehearsal={rehearsal} />;
 
   const upcoming = queue.slice(pos + 1);
 
@@ -184,11 +187,17 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
             }
             fields={
               <>
-                <Field label="Slot">
-                  {SLOT_LABEL[item.slot]}
+                <Field label={item.project ? "Project" : "Slot"}>
+                  {item.project ?? SLOT_LABEL[item.slot]}
                   {item.again && " · again"}
                 </Field>
-                <Field label="Type">{TYPE_LABEL[item.card.type]}</Field>
+                {rehearsal ? (
+                  <Field label="Speaking">
+                    <SpeakingTimer key={turn} running={answer === null} />
+                  </Field>
+                ) : (
+                  <Field label="Type">{TYPE_LABEL[item.card.type]}</Field>
+                )}
               </>
             }
           >
@@ -205,7 +214,7 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
 
         <UpcomingStack modules={upcoming.map((u) => u.card.module)} />
         <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-label-2">
-          {upcoming.length === 0 ? "Last card today" : `${upcoming.length} more after this one`}
+          {upcoming.length === 0 ? (rehearsal ? "Last question" : "Last card today") : `${upcoming.length} more after this one`}
           <span aria-hidden>·</span>
           <ZenToggle />
         </p>
@@ -251,6 +260,21 @@ export function TodaySession({ items, seed }: { items: Session["items"]; seed: n
   );
 }
 
+/** Counts up while you answer out loud, and stops when you turn the card over. */
+function SpeakingTimer({ running }: { running: boolean }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [running]);
+  return (
+    <span role="timer" aria-label="Time speaking" className="tabular-nums">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
+}
+
 const MILESTONES = [7, 30, 100, 365];
 const MILESTONE_KEY = "ztarz-streak-milestone";
 const MILESTONE_LINE: Record<number, string> = {
@@ -261,7 +285,7 @@ const MILESTONE_LINE: Record<number, string> = {
 };
 
 /** The closing screen: how the session went, drawn in, and the streak it just fed. */
-function SessionSummary({ stats }: { stats: Stats }) {
+function SessionSummary({ stats, rehearsal }: { stats: Stats; rehearsal?: Rehearsal }) {
   const trpc = useTRPC();
   const { data: streak } = useQuery(trpc.session.streak.queryOptions());
   const { data: analytics } = useQuery(trpc.session.analytics.queryOptions());
@@ -297,7 +321,7 @@ function SessionSummary({ stats }: { stats: Stats }) {
     <ViewTransition enter={DEAL_IN} default="none">
       <section className="pass pass-enter px-5 pt-5 pb-6">
         {milestone && <Confetti />}
-        <h2 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.015em]">Session complete</h2>
+        <h2 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.015em]">{rehearsal ? "Rehearsal complete" : "Session complete"}</h2>
         <div className="mt-5 flex items-center gap-6">
           <Ring
             value={pct !== null ? pct / 100 : stats.answered ? kept / stats.answered : 0}
@@ -348,13 +372,25 @@ function SessionSummary({ stats }: { stats: Stats }) {
           </p>
         )}
 
-        <p className="mt-5 border-t border-[var(--well-strong)] pt-4 text-[var(--ink-2)]">
-          See you tomorrow. Still warm?{" "}
-          <Link href="/drill" className="underline underline-offset-2">
-            Drill what you&apos;ve missed lately
-          </Link>
-          .
-        </p>
+        {rehearsal ? (
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--well-strong)] pt-4">
+            {/* A plain link: the server picks fresh questions. */}
+            <a href={rehearsal.again} className="rounded-xl bg-[var(--ink)] px-4 py-2.5 text-[0.9375rem] font-semibold text-[var(--pass)]">
+              Rehearse again
+            </a>
+            <Link href={rehearsal.back.href} className="rounded-xl bg-[var(--well)] px-4 py-2.5 text-[0.9375rem] font-semibold">
+              {rehearsal.back.label}
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-5 border-t border-[var(--well-strong)] pt-4 text-[var(--ink-2)]">
+            See you tomorrow. Still warm?{" "}
+            <Link href="/drill" className="underline underline-offset-2">
+              Drill what you&apos;ve missed lately
+            </Link>
+            .
+          </p>
+        )}
         {stats.results.length > 0 && <ResultsBarcode results={stats.results} />}
       </section>
     </ViewTransition>

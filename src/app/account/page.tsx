@@ -62,6 +62,12 @@ async function Account() {
 
       {me.owner && (
         <>
+          <Section title="Your projects" hint="Practise defending the projects on your resume. Only you can see them.">
+            <Link href="/admin" className="block rounded-xl bg-group px-4 py-3 text-[0.9375rem] font-medium text-tint hover:bg-group-2">
+              Open your projects
+            </Link>
+          </Section>
+
           <Section title="Invite a friend" hint="Sign-up is invite-only. Each link works once, for 14 days.">
             <InviteForm />
             {invites.length > 0 && (

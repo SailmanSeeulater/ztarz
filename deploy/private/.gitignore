@@ -1,0 +1,3 @@
+# The private cards, copied here on the server by deploy/push-private.sh. Never in git.
+*
+!.gitignore

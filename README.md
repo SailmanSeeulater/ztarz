@@ -66,6 +66,10 @@ Extra sections (e.g. `## Notes`) are allowed and shown after the answer.
 
 `content/private/` is gitignored. Cards there get ids starting `private/`, may cite `source: notes:<file>` instead of a URL, and are only scheduled in your signed-in session. They never appear in the library or on public card pages. Personal interview answers live here.
 
+They aren't bundled into the app either: it reads them from a file when it starts. Run `deploy/push-private.sh` to update the server's copy.
+
+**Your projects** (`/admin`, owner only) groups the cards in `content/private/projects/<project>/`, tagged `project:<project>`, for rehearsing how you'd defend each one in an interview. These cards start in a rehearsal there and join your daily reviews after that. A project is named by its first card's title, up to the colon; a card whose table has a Verdict column lists its resume claims.
+
 ## Layout
 
 - `content/cards/`: the cards (source of truth for content); `content/private/`: your gitignored private deck

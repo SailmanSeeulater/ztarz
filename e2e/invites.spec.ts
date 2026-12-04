@@ -44,6 +44,16 @@ test("invite a friend: sign up, reset, export, delete", async ({ page: owner, br
   await expect(friend.getByText("Member", { exact: true })).toBeVisible();
   await expect(friend.getByRole("heading", { name: "Invite a friend" })).toHaveCount(0);
 
+  // The owner's projects and private cards never reach them: not on the page, not in its data.
+  await friend.goto("/admin");
+  await expect(friend.getByText("This page could not be found.")).toBeVisible();
+  const secret = "E2E-PRIVATE-MARKER";
+  for (const path of ["/admin", "/admin/projects/demo", "/admin/rehearse?p=demo", "/drill?m=interview"]) {
+    expect(await (await friend.request.get(path)).text(), path).not.toContain(secret);
+  }
+  // The same check does find it for the owner.
+  expect(await (await owner.request.get("/admin/projects/demo")).text()).toContain(secret);
+
   // Their data downloads as JSON.
   const data = await friend.request.get("/account/export");
   expect(data.status()).toBe(200);

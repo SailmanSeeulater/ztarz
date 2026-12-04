@@ -1,0 +1,26 @@
+[
+  {
+    "id": "private/projects/demo/01-pitch", "title": "Demo app: the pitch", "module": "interview", "type": "out-loud",
+    "source": "https://example.com/demo", "tags": ["project:demo"], "stack": [],
+    "sections": [
+      { "key": "prompt", "heading": "Prompt", "html": "<p>Walk me through the demo app.</p>" },
+      { "key": "model-answer", "heading": "Model answer", "html": "<p>E2E-PRIVATE-MARKER: it shows cards.</p>" }
+    ]
+  },
+  {
+    "id": "private/projects/demo/02-claims", "title": "Demo app: the claims", "module": "interview", "type": "concept",
+    "source": "https://example.com/demo", "tags": ["project:demo"], "stack": [],
+    "sections": [
+      { "key": "prompt", "heading": "Prompt", "html": "<p>Which claims hold?</p>" },
+      { "key": "answer", "heading": "Answer", "html": "<table><thead><tr><th>Resume says (short)</th><th>Verdict</th><th>Proof</th><th>Say it like this</th></tr></thead><tbody><tr><td>Built it</td><td>Holds</td><td><code>app.ts:1</code></td><td>As written</td></tr><tr><td>1,000 users</td><td><strong>Not found</strong></td><td>No numbers anywhere</td><td>Drop it</td></tr></tbody></table>" }
+    ]
+  },
+  {
+    "id": "private/projects/demo/03-weakest-spot", "title": "Demo app: the weakest spot", "module": "interview", "type": "out-loud",
+    "source": "https://example.com/demo", "tags": ["project:demo"], "stack": [],
+    "sections": [
+      { "key": "prompt", "heading": "Prompt", "html": "<p>What would break first?</p>" },
+      { "key": "model-answer", "heading": "Model answer", "html": "<p>The database.</p>" }
+    ]
+  }
+]
