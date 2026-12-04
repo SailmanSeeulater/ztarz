@@ -130,6 +130,19 @@ describe("planToday", () => {
     ]);
   });
 
+  it("leaves unseen project cards to rehearsals, but brings them back once they're due", () => {
+    const project = (id: string, type: CardType) => ({ ...card(id, type, "interview"), tags: ["project:a"] });
+    const pool = [project("private/a/claims", "concept"), project("private/a/pitch", "out-loud"), card("frontend/e-loud", "out-loud")];
+    const plan = (states: Map<string, { due: Date }>, reviewedToday = new Set<string>()) =>
+      planToday({ cards: pool, states, now, introducedToday: 0, reviewedToday });
+    expect(plan(new Map())).toEqual([{ cardId: "frontend/e-loud", slot: "out-loud" }]);
+    // A rehearsal today doesn't use up the daily out-loud card, and its cards wait until they're due.
+    expect(plan(new Map([["private/a/pitch", { due: ahead(72) }]]), new Set(["private/a/pitch"]))).toEqual([
+      { cardId: "frontend/e-loud", slot: "out-loud" },
+    ]);
+    expect(plan(new Map([["private/a/pitch", { due: ago(1) }]]))[0]).toEqual({ cardId: "private/a/pitch", slot: "review" });
+  });
+
   it("treats an empty focus as everything", () => {
     const plan = planToday({ cards, states: new Map(), now, introducedToday: 0, newPerDay: 1, focus: new Set() });
     expect(plan[0]).toEqual({ cardId: "f1/dns", slot: "new" });

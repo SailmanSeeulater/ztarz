@@ -41,6 +41,10 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-ztarz}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ztarz}
       NODE_OPTIONS: --max-old-space-size=192
+      PRIVATE_CARDS_FILE: /app/private/private-cards.json
+    # The owner's private cards (deploy/push-private.sh). An empty folder is fine: no private cards.
+    volumes:
+      - ./deploy/private:/app/private:ro
     mem_limit: 256m
     # Loopback only; nginx on the host is the way in.
     ports:

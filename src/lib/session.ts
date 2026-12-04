@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { isOwner } from "@/server/owner";
 import { auth } from "./auth";
@@ -12,3 +12,10 @@ export const getCurrentUser = cache(async () => {
   const { id, name, email, createdAt } = session.user;
   return { id, name, email, createdAt, owner: await isOwner(id) };
 });
+
+/** The same, for owner-only pages: anyone else gets "not found". */
+export async function getOwner() {
+  const me = await getCurrentUser();
+  if (!me.owner) notFound();
+  return me;
+}

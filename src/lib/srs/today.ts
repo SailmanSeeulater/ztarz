@@ -1,4 +1,5 @@
 import { MODULES, type Card, type CardType } from "@/lib/content/schema";
+import { projectOf } from "@/lib/projects";
 
 // Decides what goes into today's session. Pure, so it's easy to test.
 
@@ -38,6 +39,8 @@ export const byCurriculum = (a: Card, b: Card) =>
  * 3. Drill: one what-prints or bug-hunt card not already queued (unseen first, else soonest due),
  *    unless one was already answered today.
  * 4. Say it out loud: one out-loud card, picked the same way.
+ *
+ * Project cards start in a rehearsal (/admin), never here; from then on their reviews come due like any other.
  */
 export function planToday({
   cards,
@@ -51,6 +54,7 @@ export function planToday({
   focus,
 }: PlanInput): PlannedItem[] {
   const ordered = [...cards].sort(byCurriculum);
+  const ordinary = ordered.filter((c) => !projectOf(c));
   const queued = new Set<string>();
   const plan: PlannedItem[] = [];
   const add = (cardId: string, slot: Slot) => {
@@ -71,15 +75,15 @@ export function planToday({
   const inFocus = (c: Card) => !focused || focused.has(c.module);
 
   const budget = Math.max(0, newPerDay - introducedToday);
-  const unseenNew = ordered.filter((c) => !states.has(c.id) && NEW_TYPES.includes(c.type) && inFocus(c));
+  const unseenNew = ordinary.filter((c) => !states.has(c.id) && NEW_TYPES.includes(c.type) && inFocus(c));
   // With a focus, take turns between the chosen modules so today mixes them (interleaving);
   // without one, walk the curriculum front to back.
   (focused ? roundRobin(unseenNew, (c) => c.module) : unseenNew).slice(0, budget).forEach((c) => add(c.id, "new"));
 
   const pickOne = (types: CardType[], slot: Slot) => {
-    const doneToday = cards.some((c) => types.includes(c.type) && reviewedToday.has(c.id));
+    const doneToday = ordinary.some((c) => types.includes(c.type) && reviewedToday.has(c.id));
     if (doneToday) return;
-    const pool = ordered.filter((c) => types.includes(c.type) && !queued.has(c.id));
+    const pool = ordinary.filter((c) => types.includes(c.type) && !queued.has(c.id));
     // Unseen cards come from the focus; if it has none left, fall back to practising a seen one.
     const unseen = pool.find((c) => !states.has(c.id) && inFocus(c));
     const soonest = pool

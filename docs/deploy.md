@@ -105,7 +105,13 @@ A backup you haven't restored isn't a backup: practise once.
 
 ## Private cards
 
-The private deck is gitignored, so CI never sees it and production serves the public cards only. Building it into an image would put it in GHCR, so it stays out until there's a way to load it from a file on the server.
+The private deck is gitignored, so CI never sees it and no image contains it. The app reads it at startup from `deploy/private/` on the server, which is mounted read-only. After changing a private card, from your machine:
+
+```bash
+deploy/push-private.sh
+```
+
+It builds the cards, copies the file to the server and restarts the app. Only the owner's account can see them.
 
 ## Troubleshooting
 

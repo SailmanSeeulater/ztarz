@@ -2,10 +2,11 @@ import cardsJson from "@/generated/cards.json";
 import glossaryJson from "@/generated/glossary.json";
 import labsJson from "@/generated/labs.json";
 import solutionsJson from "@/generated/solutions.json";
+import { readPrivateCards } from "./private";
 import { MODULES, type Card, type GlossaryTerm, type Lab, type ModuleId, type Solution } from "./schema";
 
-// Built by `pnpm content` from content/cards/**.md and (gitignored) content/private/**.md.
-const cards = cardsJson as Card[];
+// Public cards are bundled (built by `pnpm content`); private ones are read from a file when the server starts.
+const cards = [...(cardsJson as Card[]), ...readPrivateCards()];
 const byId = new Map(cards.map((c) => [c.id, c]));
 
 export const isPrivate = (id: string) => id.startsWith("private/");

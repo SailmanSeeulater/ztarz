@@ -26,9 +26,10 @@ function shuffle<T>(items: T[], seed: number): T[] {
 
 const CONFIDENCE = ["Guess", "Unsure", "Sure"] as const;
 
-// Card HTML is rendered at build time from Markdown in this repo, so it's trusted.
+// Card HTML is rendered at build time from Markdown in this repo, so it's trusted. The content enhancer may
+// mark it up before this hydrates; that difference is expected.
 function Md({ html, className = "" }: { html: string; className?: string }) {
-  return <div className={`card-md ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className={`card-md ${className}`} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** A revealed section, set like the back of a pass: small label, then the content. */

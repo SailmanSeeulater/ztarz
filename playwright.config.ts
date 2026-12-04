@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_URL, e2eEnv } from "./e2e/env";
 
@@ -20,7 +21,8 @@ export default defineConfig({
     command: "pnpm build && pnpm start",
     // Not /api/health: the server starts before global setup has created the e2e database.
     url: `${E2E_URL}/sign-in`,
-    env: e2eEnv(),
+    // A small fixture deck instead of your own private cards (which CI doesn't have).
+    env: { ...e2eEnv(), PRIVATE_CARDS_FILE: resolve("e2e/private-cards.json") },
     timeout: 240_000,
     reuseExistingServer: false,
   },
