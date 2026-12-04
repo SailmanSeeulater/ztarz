@@ -71,7 +71,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Generate a throwaway auth secret
         run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-      - run: pnpm exec playwright install --with-deps chromium
+      # The browser is cached per Playwright version. Its system libraries come with the runner, so
+      # the slow apt install (once 11 minutes, mostly fonts) only runs if one is ever missing.
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-shell
+      - run: pnpm exec playwright install --only-shell chromium
+      - name: Install system libraries if any are missing
+        run: |
+          shell=$(find ~/.cache/ms-playwright -type f -name chrome-headless-shell | head -1)
+          if [ -z "$shell" ] || ldd "$shell" | grep "not found"; then
+            pnpm exec playwright install-deps chromium
+          fi
       - run: pnpm test:e2e
       - name: Upload traces from failed tests
         if: failure()
