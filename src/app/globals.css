@@ -745,7 +745,11 @@ body {
 
 /* ---------- Page transitions (Link transitionTypes) ---------- */
 
-/* Deeper into a section slides in from the right; back out, from the left; tabs cross-fade. */
+/*
+ * Deeper into a section slides in from the right; back out, from the left; tabs fade in.
+ * The page you're leaving is hidden outright rather than faded: Safari skips these animations when
+ * you return to a page it has already shown, which left both pages' text on top of each other.
+ */
 @keyframes page-fade {
   from {
     opacity: 0;
@@ -756,35 +760,25 @@ body {
     translate: var(--slide, 0);
   }
 }
-::view-transition-old(.nav-forward) {
-  --slide: -3rem;
-  animation:
-    140ms ease-in both page-fade reverse,
-    320ms var(--ease-out-expo) both page-slide reverse;
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back),
+::view-transition-old(.tab-fade) {
+  display: none;
 }
 ::view-transition-new(.nav-forward) {
   --slide: 3rem;
   animation:
-    220ms ease-out 110ms both page-fade,
-    380ms var(--ease-out-expo) 60ms both page-slide;
-}
-::view-transition-old(.nav-back) {
-  --slide: 3rem;
-  animation:
-    140ms ease-in both page-fade reverse,
-    320ms var(--ease-out-expo) both page-slide reverse;
+    220ms ease-out both page-fade,
+    380ms var(--ease-out-expo) both page-slide;
 }
 ::view-transition-new(.nav-back) {
   --slide: -3rem;
   animation:
-    220ms ease-out 110ms both page-fade,
-    380ms var(--ease-out-expo) 60ms both page-slide;
-}
-::view-transition-old(.tab-fade) {
-  animation: 120ms ease-in both page-fade reverse;
+    220ms ease-out both page-fade,
+    380ms var(--ease-out-expo) both page-slide;
 }
 ::view-transition-new(.tab-fade) {
-  animation: 220ms ease-out 90ms both page-fade;
+  animation: 200ms ease-out both page-fade;
 }
 
 @media (prefers-reduced-motion: reduce) {
